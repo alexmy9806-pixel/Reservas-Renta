@@ -1644,7 +1644,7 @@ function renderVehCfg(p) {
 
 /* ============ Google Sheets (para Netlify) ============ */
 // Pega aquí la URL de tu Apps Script (termina en /exec). Si la dejas vacía, la página la pide una vez en cada navegador.
-const SHEETS_URL = "";
+const SHEETS_URL = "https://script.google.com/macros/s/AKfycbxYUIfPFW60_sMPNktnUdkxPm_SQJwd__2bckQMYMs10vNTqsIdngjNcsEP0f7XDB-RAg/exec";
 const lsL = {get:k => { try { return localStorage.getItem(k); } catch { return null; } }, set:(k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} }};
 const sheetsUrl = () => (SHEETS_URL || lsL.get("rsv_sheets_url") || "").trim();
 function makeSheetsDB(url) {
