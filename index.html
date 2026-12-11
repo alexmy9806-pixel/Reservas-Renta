@@ -415,7 +415,7 @@ const IC = {
 /* ============ silueta de auto por defecto ============ */
 function carKind(text) {
   const t = String(text || "").toLowerCase();
-  if (/urvan|van 1|12 pas|hiace|sprinter/.test(t)) return "van";
+  if (/urvan|van 1|14 pas|hiace|sprinter/.test(t)) return "van";
   if (/minivan|odyssey|sienna/.test(t)) return "van";
   if (/jeep|wrangler/.test(t)) return "jeep";
   if (/pick ?up|l200|hilux|ranger|tacoma/.test(t)) return "pickup";
@@ -453,9 +453,9 @@ const DEF = {
   coberturasCat:[
     {id:"c20", nombre:"Cobertura 20%", desc:"20% de responsabilidad en caso de accidente, daño o robo"},
     {id:"c10", nombre:"Cobertura 10%", desc:"10% de responsabilidad en caso de accidente, daño o robo"},
-    {id:"c0", nombre:"Cobertura 0% B2B", desc:"0% de responsabilidad en caso de accidente, daño o robo"}
+    {id:"c0", nombre:"Cobertura 0%", desc:"0% de responsabilidad en caso de accidente, daño o robo"}
   ],
-  complementos:[{id:"PRA", desc:""}, {id:"PAI", desc:""}, {id:"ALI", desc:""}],
+  complementos:[{id:"B2B", desc:""},{id:"PRA", desc:""}, {id:"PAI", desc:""}, {id:"ALI", desc:""}],
   cobFlota:{
     "FLOTA REGULAR":{activas:["c20","c10","c0"], def:"c0"},
     "FLOTA PRESTIGE":{activas:["c20","c10","c0"], def:"c10"},
@@ -469,7 +469,7 @@ const DEF = {
     "FLOTA PRESTIGE":["Daños a terceros por $700,000","Todos los impuestos incluidos","Kilometraje ilimitado","Conductor adicional sin costo"],
     "FLOTA ESPECIAL":["Daños a terceros por $700,000","Todos los impuestos incluidos","Kilometraje ilimitado","Conductor adicional sin costo"]
   },
-  notaMoneda:"Las tarifas se muestran en pesos mexicanos (MXN). El pago final será en la moneda de la ubicación.",
+  notaMoneda:"Las tarifas se muestran en pesos mexicanos (MXN).",
   ubicaciones:["PLAYA DEL CARMEN","CANCUN APTO","CANCUN CENTRO","TULUM CENTRO","TULUM APTO","CHETUMAL APTO","MERIDA APTO","MERIDA CENTRO"],
   agentes:["ALEXIS CAMARILLO","PEDRO CHABLE","VICTORIA RAMIREZ","BEATRIZ FERNANDEZ","CHRISTIAN PALMA","CARLOS MARTINEZ","JUAN CARLOS MENDEZ","JESSICA ESQUIVEL","GENARO PAT","INEZ SANCHEZ","ANGEL MAY"],
   voucherTitulo:"Confirmación de reservación",
