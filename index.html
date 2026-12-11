@@ -1,0 +1,1758 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Reservas de Renta</title>
+<meta name="claude:search" content="Sistema de reservaciones de renta de autos. Se elige ubicación, fecha y hora de recolección y devolución, se muestran los vehículos con su precio público y precio TVG, y se genera la reserva con comprobante en imagen y PDF. Incluye consultas de reservas, tarifas del día protegidas con usuario y contraseña, y configuración de textos, colores, ubicaciones y vehículos.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: barra superior con apartados; contenido en una columna de 1180px; tarjetas solo para buscador, vehículos y modales */
+:root{
+  --bg:#F4F6FA; --surface:#FFFFFF; --surface-2:#EBEFF5; --line:#D5DCE6; --line-strong:#AEB8C8;
+  --fg:#0E1A2E; --muted:#5A6679; --accent:#1E3A6E; --accent-ink:#FFFFFF; --ink:#0F2347; --ink-fg:#FFFFFF;
+  --ok:#1E7A4C; --ok-bg:#E3F3EA; --warn:#9A6400; --warn-bg:#FBF0D9; --bad:#B3261E; --bad-bg:#FBE4E2; --info:#1F5D8C; --info-bg:#E2EEF7;
+  --teal:#2C5DA8;
+  --f-display:"Archivo","Arial Narrow",system-ui,sans-serif;
+  --f-body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --r:12px; --r-sm:8px; --pill:999px;
+  --shadow:0 1px 2px rgba(14,26,46,.06),0 6px 24px rgba(14,26,46,.07);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0B1220; --surface:#121B2D; --surface-2:#1A2538; --line:#26324A; --line-strong:#3A4863;
+  --fg:#E8EDF5; --muted:#9AA6BA; --ink:#2B4C86; --ink-fg:#FFFFFF;
+  --ok:#6FD3A0; --ok-bg:#163527; --warn:#F2C062; --warn-bg:#3A2D10; --bad:#F2928A; --bad-bg:#3D1B18; --info:#8CC2EA; --info-bg:#172C3D; --teal:#8FB4F0;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 24px rgba(0,0,0,.3); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0B1220; --surface:#121B2D; --surface-2:#1A2538; --line:#26324A; --line-strong:#3A4863;
+  --fg:#E8EDF5; --muted:#9AA6BA; --ink:#2B4C86; --ink-fg:#FFFFFF;
+  --ok:#6FD3A0; --ok-bg:#163527; --warn:#F2C062; --warn-bg:#3A2D10; --bad:#F2928A; --bad-bg:#3D1B18; --info:#8CC2EA; --info-bg:#172C3D; --teal:#8FB4F0;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 24px rgba(0,0,0,.3); color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--f-mono)}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+
+/* barra superior */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:20px;min-height:64px;flex-wrap:wrap;padding-block:8px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;text-decoration:none;color:inherit}
+.brand img{height:36px;width:auto;max-width:140px;object-fit:contain}
+.brand .mark{width:36px;height:36px;border-radius:9px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-family:var(--f-display);font-weight:800;font-size:17px;flex:none}
+.brand b{font-family:var(--f-display);font-weight:800;font-size:18px;display:block;line-height:1.1}
+.brand span span{font-size:12px;color:var(--muted);display:block}
+.nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.nav a{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:var(--pill);text-decoration:none;color:var(--muted);font-weight:600;font-size:14px;white-space:nowrap}
+.nav a:hover{color:var(--fg);background:var(--surface-2)}
+.nav a.on{background:var(--ink);color:var(--ink-fg)}
+.nav svg{width:14px;height:14px}
+
+.banner{padding:10px 14px;border-radius:var(--r-sm);font-size:14px;margin-top:16px}
+.banner.warn{background:var(--warn-bg);color:var(--warn)}
+.banner.info{background:var(--info-bg);color:var(--info)}
+main{padding-block:24px 64px}
+.view-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.view-head h1{font-size:28px;font-weight:800}
+.view-head p{margin:4px 0 0;color:var(--muted)}
+
+/* controles */
+label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;min-width:0}
+.inp,select.inp,textarea.inp{width:100%;min-height:46px;padding:10px 14px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);font-size:16px;font-weight:500}
+textarea.inp{min-height:90px;resize:vertical;font-size:14px;line-height:1.45}
+.inp:focus{border-color:var(--fg);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 55%,transparent)}
+.inp.sm{min-height:36px;padding:6px 10px;font-size:14px;border-radius:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:8px 18px;border-radius:var(--pill);border:1px solid var(--line-strong);background:var(--surface);font-weight:700;font-size:14px;white-space:nowrap}
+.btn:hover{border-color:var(--fg)}
+.btn.dark{background:var(--ink);color:var(--ink-fg);border-color:var(--ink)}
+.btn.yellow{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.yellow:hover,.btn.dark:hover{filter:brightness(1.06)}
+.btn.ghost{background:transparent;border-color:transparent}
+.btn.ghost:hover{background:var(--surface-2)}
+.btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
+.btn.sm{min-height:34px;padding:4px 12px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.btn svg{width:16px;height:16px;flex:none}
+
+/* buscador */
+.search{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:24px}
+.search-grid{display:grid;grid-template-columns:130px minmax(0,1.9fr) minmax(0,1fr) minmax(0,1fr);gap:16px 20px;align-items:end}
+.search-grid .rowlabel{font-family:var(--f-display);font-weight:700;font-size:17px;padding-bottom:11px}
+.search-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:18px;padding-top:18px;border-top:1px solid var(--line);padding-left:150px}
+.search-foot .btn{min-height:54px;font-size:18px;font-family:var(--f-display);padding:8px 40px}
+.same{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);font-weight:500}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.hero h1{font-size:clamp(26px,4vw,36px);font-weight:800}
+.hero p{margin:4px 0 0;color:var(--muted)}
+
+/* resumen y resultados */
+.trip{display:flex;align-items:center;justify-content:center;gap:28px;flex-wrap:wrap;text-align:center;margin:28px 0 10px}
+.trip .pt b{display:block;font-family:var(--f-display);font-weight:600;font-size:18px;text-transform:uppercase;letter-spacing:.02em}
+.trip .pt span{color:var(--muted);font-size:14px}
+.trip .pt span i{font-style:normal;color:var(--accent);margin:0 6px}
+.trip .arrow{color:var(--muted)}
+.trip-actions{display:flex;justify-content:center;margin-bottom:18px}
+.trip-actions .btn{min-height:52px;font-size:17px;padding:8px 28px;font-family:var(--f-display);font-weight:600}
+.note{display:flex;gap:8px;align-items:flex-start;justify-content:flex-end;color:var(--muted);font-size:13px;padding-bottom:14px;border-bottom:2px solid var(--line)}
+.note svg{width:16px;height:16px;flex:none;margin-top:2px;color:var(--teal)}
+.filters{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:20px 0 24px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 16px;border-radius:var(--pill);border:1px solid var(--line-strong);background:var(--surface);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.chip.on{background:var(--ink);color:var(--ink-fg);border-color:var(--ink)}
+.chip select{border:none;background:transparent;font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.04em;padding:0}
+.empty{padding:40px 20px;text-align:center;color:var(--muted);border:1px dashed var(--line-strong);border-radius:var(--r)}
+.empty b{display:block;color:var(--fg);font-family:var(--f-display);font-size:18px;margin-bottom:4px}
+
+.car{border-bottom:1px solid var(--line);padding:24px 0 0}
+.car-main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,1.6fr);gap:28px;align-items:start}
+.car-img{background:var(--surface-2);border-radius:22px;aspect-ratio:16/10;display:grid;place-items:center;overflow:hidden;max-width:100%}
+.car-img img{width:88%;height:88%;object-fit:contain}
+.car-info h2{font-size:24px;font-weight:800;line-height:1.2}
+.car-info .bar{width:56%;height:8px;background:var(--accent);margin:14px 0}
+.car-info .cat{font-weight:700;font-size:15px;letter-spacing:.02em;text-transform:uppercase}
+.car-info ul{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px;color:var(--muted)}
+.car-info li{display:flex;gap:8px;align-items:center}
+.car-info li{align-items:flex-start;font-size:14px;line-height:1.35}
+.car-info li::before{content:"✓";color:var(--accent);font-weight:800;flex:none;width:14px}
+.car-info .inc-t{margin-top:14px;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--fg)}
+.car-info .inc-t + ul{margin-top:6px}
+.inc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.inc-grid .f textarea{min-height:170px}
+.prices{display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));align-self:stretch}
+.price{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:6px 16px 18px}
+.price + .price{border-left:1px solid var(--line)}
+.price h3{font-size:20px;font-weight:700}
+.price .was{display:flex;align-items:center;gap:6px;min-height:34px}
+.price .was s{color:var(--teal);font-size:16px}
+.badge-off{background:var(--teal);color:#fff;font-weight:700;padding:3px 7px;border-radius:5px;font-size:16px}
+.price .now{font-family:var(--f-display);font-weight:800;font-size:28px;line-height:1}
+.price .now small{font-size:14px;font-weight:700}
+.rate-edit{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.rate-edit input{width:96px;min-height:30px;padding:2px 8px;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);font-size:13px;text-align:right}
+.rate-edit .edited{color:var(--warn);font-weight:700}
+.rate-edit button{border:none;background:none;color:var(--muted);padding:2px;text-decoration:underline;font-size:12px}
+.price .btn{min-width:180px;min-height:48px;font-size:16px;letter-spacing:.02em}
+.price .save{color:var(--muted);font-weight:600}
+.specs{display:flex;justify-content:space-around;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:10px;padding:12px 0;color:var(--fg)}
+.specs span{display:flex;align-items:center;gap:8px;font-size:15px}
+.specs svg{width:20px;height:20px}
+
+/* tablas */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 18px;border-bottom:1px solid var(--line)}
+.panel-head h2{font-size:18px;font-weight:700}
+.panel-body{padding:18px}
+.tscroll{overflow-x:auto}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--surface-2)}
+table.t td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.t tr:last-child td{border-bottom:none}
+table.t td.r,table.t th.r{text-align:right}
+table.t tbody tr:hover{background:color-mix(in srgb,var(--surface-2) 60%,transparent)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:var(--pill);font-size:12px;font-weight:700;white-space:nowrap}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.st-confirmada{background:var(--ok-bg);color:var(--ok)}
+.st-en-curso{background:var(--info-bg);color:var(--info)}
+.st-finalizada{background:var(--surface-2);color:var(--muted)}
+.st-cancelada{background:var(--bad-bg);color:var(--bad)}
+.flota{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:5px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.flota.prestige{background:var(--ink);color:#FFFFFF}
+.flota.especial{background:var(--info-bg);color:var(--info)}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.toolbar .inp{width:auto;min-width:0;flex:1 1 180px}
+.actions{display:flex;gap:4px;justify-content:flex-end;flex-wrap:nowrap}
+.icon-btn{width:34px;height:34px;display:inline-grid;place-items:center;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg)}
+.icon-btn:hover{border-color:var(--fg)}
+.icon-btn svg{width:16px;height:16px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px}
+.stat span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+.stat b{display:block;font-family:var(--f-display);font-size:24px;font-weight:800}
+
+/* tarifas */
+.rate-sheet{border:2px solid var(--ink);border-radius:var(--r-sm);overflow:hidden}
+.rate-sheet .cap{background:var(--ink);color:var(--ink-fg);text-align:center;font-family:var(--f-display);font-weight:800;letter-spacing:.06em;padding:10px;font-size:15px}
+.rate-sheet table.t th{background:var(--accent);color:var(--accent-ink)}
+.rate-sheet td .inp.sm{min-width:110px}
+.meta-line{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:10px}
+
+/* login */
+.lock{max-width:400px;margin:40px auto;text-align:center}
+.lock .panel-body{display:grid;gap:14px;text-align:left}
+.lock .ico{width:52px;height:52px;border-radius:14px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;margin:0 auto 12px}
+.lock .ico svg{width:24px;height:24px}
+.err{color:var(--bad);font-size:13px;font-weight:600;min-height:18px}
+
+/* configuración */
+.cfg-grid{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;align-items:start}
+.cfg-menu{position:sticky;top:calc(env(safe-area-inset-top,0px) + 84px);display:flex;flex-direction:column;gap:2px}
+.cfg-menu button{border:none;background:none;text-align:left;padding:9px 12px;border-radius:8px;font-weight:600;color:var(--muted)}
+.cfg-menu button.on{background:var(--surface);color:var(--fg);box-shadow:inset 3px 0 0 var(--accent)}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+.form-grid .full{grid-column:1/-1}
+.check{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500}
+.check input{width:18px;height:18px;accent-color:var(--fg)}
+.veh-list{display:grid;gap:14px}
+.veh-row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;border:1px solid var(--line);border-radius:var(--r);padding:14px;background:var(--surface)}
+.veh-row .thumb{background:var(--surface-2);border-radius:10px;aspect-ratio:16/10;display:grid;place-items:center;overflow:hidden}
+.veh-row .thumb img{width:90%;height:90%;object-fit:contain}
+.veh-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.veh-fields .w2{grid-column:span 2}
+.img-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.foot-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.swatch{display:flex;align-items:center;gap:10px}
+.swatch input[type=color]{width:46px;height:46px;border:1px solid var(--line-strong);border-radius:10px;padding:3px;background:var(--surface)}
+
+/* modal */
+.modal-bg{position:fixed;inset:0;background:rgba(15,14,10,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 24px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 24px) max(12px,env(safe-area-inset-left,0px))}
+.modal{background:var(--surface);border-radius:16px;width:100%;max-width:820px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.modal.narrow{max-width:460px}
+.modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--line)}
+.modal-head h2{font-size:20px;font-weight:800}
+.modal-body{padding:20px 22px}
+.modal-foot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;padding:16px 22px;border-top:1px solid var(--line)}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;background:var(--surface-2);border-radius:var(--r-sm);padding:14px;margin-bottom:10px}
+.ret{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:2px solid var(--ink);border-radius:var(--r-sm);overflow:hidden;margin-bottom:18px}
+.ret > div{padding:10px 14px}
+.ret > div + div{border-left:1px solid var(--line)}
+.ret span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+.ret b{font-family:var(--f-display);font-size:20px;font-variant-numeric:tabular-nums}
+.ret .hl{background:var(--ink);color:var(--ink-fg)}
+.ret .hl span{color:inherit;opacity:.8}
+.drop-note{text-align:center;color:var(--muted);font-size:14px;margin:-8px 0 16px}
+.drop-note b{color:var(--fg)}
+.dep{margin-top:12px;font-size:14px;color:var(--muted)}
+.dep b{color:var(--fg)}
+.cov-card{border:1px solid var(--line);border-radius:var(--r);padding:14px;display:grid;gap:10px;background:var(--surface)}
+.cov-card h3{font-size:15px;font-weight:700}
+.comp-list{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:8px}
+.comp-list .check{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface)}
+.comp-list .check small{color:var(--muted);font-weight:500}
+.linkbtn{border:none;background:none;color:var(--accent);font-weight:700;text-decoration:underline;padding:0 2px}
+.dep.warn{color:var(--bad);font-weight:600}
+.warn-note{color:var(--warn);background:var(--warn-bg);border-radius:8px;padding:8px 12px}
+.tj-opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tj-opt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;border:2px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;background:var(--surface)}
+.tj-opt:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.tj-opt input{accent-color:var(--accent);width:18px;height:18px}
+.tj-opt b{font-family:var(--f-display);font-size:17px}
+.tj-opt span{color:var(--muted);font-size:13px}
+.matrix td,.matrix th{text-align:center}
+.matrix td:first-child,.matrix th:first-child{text-align:left}
+.matrix .cellopts{display:inline-flex;flex-direction:column;gap:4px;align-items:flex-start;font-size:12.5px}
+.matrix input{accent-color:var(--accent);width:16px;height:16px;vertical-align:middle}
+.na{color:var(--bad);font-weight:700;font-size:12px}
+.sum div span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+.sum div b{font-size:15px}
+.sum .tot b{font-family:var(--f-display);font-size:22px}
+.sec-t{font-family:var(--f-display);font-weight:700;font-size:15px;margin:18px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
+.sec-t:first-child{margin-top:0;padding-top:0;border-top:none}
+.vprev{background:var(--surface-2);border-radius:var(--r-sm);padding:14px;overflow-x:auto}
+.vprev .voucher{margin:0 auto}
+
+/* comprobante (colores fijos para exportar) */
+.voucher{width:760px;background:#FFFFFF;color:#0E1A2E;font-family:var(--f-body);border-radius:4px;overflow:hidden;border:1px solid #DEDAD0}
+.voucher .vh{display:flex;justify-content:space-between;align-items:center;padding:22px 28px;background:#0F2347;color:#FFFFFF}
+.voucher .vh .vb{display:flex;align-items:center;gap:12px}
+.voucher .vh img{height:40px;max-width:160px;object-fit:contain;background:#fff;border-radius:6px;padding:3px}
+.voucher .vh .mk{width:40px;height:40px;border-radius:9px;display:grid;place-items:center;font-family:var(--f-display);font-weight:800;font-size:19px}
+.voucher .vh b{font-family:var(--f-display);font-size:20px;font-weight:800;display:block}
+.voucher .vh small{opacity:.75;font-size:12px}
+.voucher .vfol{text-align:right}
+.voucher .vfol span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+.voucher .vfol b{font-family:var(--f-mono);font-size:20px}
+.voucher .vstripe{height:8px}
+.voucher .vbody{padding:22px 28px}
+.voucher .vtitle{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.voucher .vtitle h3{font-family:var(--f-display);font-size:22px;font-weight:800}
+.voucher .vst{font-weight:700;font-size:13px;padding:4px 12px;border-radius:999px;background:#E3F3EA;color:#1E7A4C}
+.voucher .vst.Cancelada{background:#FBE4E2;color:#B3261E}
+.voucher .vtrip{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid #DEDAD0;border-radius:8px;overflow:hidden;margin-bottom:16px}
+.voucher .vtrip > div{padding:14px 16px}
+.voucher .vtrip > div + div{border-left:1px solid #DEDAD0}
+.voucher .lbl{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#6A665A;font-weight:700}
+.voucher .vtrip b{display:block;font-family:var(--f-display);font-size:16px;text-transform:uppercase;margin:3px 0 2px}
+.voucher .vtrip span{font-size:13px;color:#3B392F}
+.voucher .vcar{display:grid;grid-template-columns:210px 1fr;gap:18px;align-items:center;margin-bottom:16px}
+.voucher .vcar .vi{background:#EBEFF5;border-radius:14px;aspect-ratio:16/10;display:grid;place-items:center;overflow:hidden}
+.voucher .vcar .vi img{width:90%;height:90%;object-fit:contain}
+.voucher .vcar h4{font-family:var(--f-display);font-size:19px;margin:0 0 4px;font-weight:800}
+.voucher .vcar .cat{font-size:12.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.voucher .vcar .sp{font-size:12.5px;color:#3B392F;margin-top:6px}
+.voucher .vgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;margin-bottom:16px}
+.voucher .vgrid div b{display:block;font-size:14px;font-weight:600;word-break:break-word}
+.voucher table{width:100%;border-collapse:collapse;font-size:13.5px;margin-bottom:14px}
+.voucher td{padding:7px 0;border-bottom:1px solid #EAE7DE}
+.voucher td.r{text-align:right;font-variant-numeric:tabular-nums}
+.voucher tr.tot td{border-bottom:none;border-top:2px solid #0F2347;font-family:var(--f-display);font-size:19px;font-weight:800;padding-top:10px}
+.voucher .vinc{border:1px solid #D5DCE6;border-radius:8px;padding:12px 16px;margin-bottom:14px}
+.voucher .vinc ul{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;font-size:12.5px}
+.voucher .vinc li::before{content:"✓ ";font-weight:800}
+.voucher .vret{display:grid;grid-template-columns:repeat(3,1fr);border:2px solid #0F2347;border-radius:8px;overflow:hidden;margin-bottom:14px}
+.voucher .vret > div{padding:12px 14px}
+.voucher .vret > div + div{border-left:1px solid #D5DCE6}
+.voucher .vret b{display:block;font-family:var(--f-display);font-size:19px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+.voucher .vret .hl{background:#0F2347;color:#FFFFFF}
+.voucher .vret .hl .lbl{color:#C9D4E8}
+.voucher .vterms{font-size:11.5px;color:#4A5568;line-height:1.5;background:#F4F6FA;border-radius:6px;padding:10px 12px}
+.voucher .vfoot{display:flex;justify-content:space-between;font-size:11px;color:#6A665A;padding:12px 28px;border-top:1px solid #EAE7DE}
+#capture{position:fixed;left:-10000px;top:0;pointer-events:none}
+
+.toast-box{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 20px);z-index:80;display:grid;gap:8px;width:min(92vw,420px)}
+.toast{background:var(--ink);color:var(--ink-fg);padding:12px 16px;border-radius:10px;font-weight:600;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.toast.bad{background:var(--bad);color:#fff}
+.spin{width:18px;height:18px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2s}}
+
+@media (max-width:980px){
+  .search-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .search-grid .rowlabel{grid-column:1/-1;padding-bottom:0}
+  .search-grid .loc{grid-column:1/-1}
+  .search-foot{padding-left:0}
+  .search-foot .btn{width:100%}
+  .car-main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .prices{grid-column:1/-1;border-top:1px solid var(--line);padding-top:14px}
+  .cfg-grid{grid-template-columns:minmax(0,1fr)}
+  .cfg-menu{position:static;flex-direction:row;flex-wrap:wrap}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  .car-main{grid-template-columns:minmax(0,1fr)}
+  .price{padding-inline:6px}
+  .price .btn{min-width:0;width:100%}
+  .price .now{font-size:23px}
+  .form-grid,.sum,.ret{grid-template-columns:minmax(0,1fr)}
+  .ret > div + div{border-left:none;border-top:1px solid var(--line)}
+  .veh-row{grid-template-columns:minmax(0,1fr)}
+  .veh-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nav{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap}
+  .trip{gap:12px}
+}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#inicio" id="brand"></a>
+    <nav class="nav" id="nav" aria-label="Apartados"></nav>
+  </div>
+</header>
+<div class="wrap" id="banners"></div>
+<main class="wrap" id="app"></main>
+<div id="modal-root"></div>
+<div id="capture" aria-hidden="true"></div>
+<div class="toast-box" id="toasts" role="status" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+"use strict";
+/* ============ utilidades ============ */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "$" + (Number(n) || 0).toLocaleString("es-MX", {minimumFractionDigits:2, maximumFractionDigits:2});
+const toNum = v => { const n = parseFloat(String(v ?? "").replace(/[^0-9.\-]/g, "")); return isFinite(n) ? n : 0; };
+const round2 = n => Math.round((Number(n) || 0) * 100) / 100;
+const slug = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80) || ("x-" + Date.now().toString(36));
+const todayISO = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
+const addDays = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
+const fmtDateLong = iso => { if (!iso) return ""; const s = new Date(iso + "T12:00:00").toLocaleDateString("es-MX", {weekday:"long", day:"numeric", month:"long", year:"numeric"}); return s.charAt(0).toUpperCase() + s.slice(1).replace(",", ","); };
+const fmtDateShort = iso => iso ? new Date(iso + "T12:00:00").toLocaleDateString("es-MX", {day:"2-digit", month:"short", year:"numeric"}) : "";
+const fmtHour = hhmm => { if (!hhmm) return ""; let [h, m] = hhmm.split(":").map(Number); const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return h + ":" + String(m).padStart(2,"0") + " " + ap; };
+const fmtStamp = iso => iso ? new Date(iso).toLocaleString("es-MX", {day:"2-digit", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit"}) : "";
+const HOURS = (() => { const a = []; for (let h = 0; h < 24; h++) for (const m of [0, 30]) a.push(String(h).padStart(2,"0") + ":" + String(m).padStart(2,"0")); return a; })();
+function calcDays(f1, h1, f2, h2) {
+  if (!f1 || !f2) return 0;
+  const a = new Date(f1 + "T" + (h1 || "00:00") + ":00"), b = new Date(f2 + "T" + (h2 || "00:00") + ":00");
+  const diff = (b - a) / 3600000;
+  if (diff <= 0) return 0;
+  return Math.max(1, Math.ceil((diff - 0.0001) / 24));
+}
+const lsGet = (k) => { try { return sessionStorage.getItem(k); } catch { return null; } };
+const lsSet = (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch {} };
+async function sha(s) {
+  try { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,"0")).join(""); }
+  catch { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return "w" + (h >>> 0).toString(16); }
+}
+function inkFor(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return "#17160F";
+  const n = parseInt(m[1], 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
+  return (0.299*r + 0.587*g + 0.114*b) > 150 ? "#17160F" : "#FFFFFF";
+}
+
+/* ============ íconos ============ */
+const IC = {
+  lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  bag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V5h6v3M3 13h18"/></svg>',
+  snow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2v20M4 7l16 10M20 7L4 17M9 3l3 3 3-3M9 21l3-3 3 3"/></svg>',
+  user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
+  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 17h14l-1.5-6.5A2 2 0 0 0 15.6 9H8.4a2 2 0 0 0-1.9 1.5Z"/><circle cx="8" cy="18" r="2"/><circle cx="16" cy="18" r="2"/></svg>',
+  info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
+  arrow:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h15M14 6l6 6-6 6"/></svg>',
+  eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>',
+  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16Z"/></svg>',
+  img:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>',
+  pdf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6M8 14h8M8 18h5"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'
+};
+
+/* ============ silueta de auto por defecto ============ */
+function carKind(text) {
+  const t = String(text || "").toLowerCase();
+  if (/urvan|van 1|12 pas|hiace|sprinter/.test(t)) return "van";
+  if (/minivan|odyssey|sienna/.test(t)) return "van";
+  if (/jeep|wrangler/.test(t)) return "jeep";
+  if (/pick ?up|l200|hilux|ranger|tacoma/.test(t)) return "pickup";
+  if (/suv|suburban|tahoe|camioneta/.test(t)) return "suv";
+  if (/sedan|sedán|full size|versa|sentra|corolla|camry/.test(t)) return "sedan";
+  return "hatch";
+}
+function carSVG(kind, color) {
+  const B = {
+    hatch:{b:"M22 112 L22 96 Q24 84 44 80 L92 74 L128 46 Q136 40 150 40 L222 40 Q240 40 252 56 L270 80 Q292 84 296 96 L296 112 Z", w:"M136 50 L176 50 L176 74 L104 74 Z M184 50 L220 50 Q232 50 240 60 L250 74 L184 74 Z"},
+    sedan:{b:"M14 112 L14 98 Q16 86 38 82 L96 76 L130 48 Q138 42 152 42 L208 42 Q222 42 234 54 L258 76 L292 80 Q306 84 306 98 L306 112 Z", w:"M138 52 L176 52 L176 76 L108 76 Z M184 52 L210 52 Q220 52 228 60 L242 76 L184 76 Z"},
+    suv:{b:"M16 114 L16 90 Q18 78 38 74 L84 70 L112 36 Q118 30 130 30 L262 30 Q276 30 282 44 L292 70 Q304 74 304 90 L304 114 Z", w:"M120 40 L170 40 L170 68 L96 68 Z M178 40 L230 40 L230 68 L178 68 Z M238 40 L268 40 Q274 40 277 48 L283 68 L238 68 Z"},
+    van:{b:"M14 114 L14 84 Q16 72 34 66 L66 34 Q74 24 90 24 L290 24 Q304 24 304 40 L304 114 Z", w:"M76 36 L116 36 L116 66 L52 66 Z M124 36 L176 36 L176 66 L124 66 Z M184 36 L236 36 L236 66 L184 66 Z M244 36 L292 36 L292 66 L244 66 Z"},
+    pickup:{b:"M14 112 L14 92 Q16 82 34 78 L80 74 L104 42 Q110 36 122 36 L184 36 L190 74 L304 74 L306 112 Z", w:"M112 46 L144 46 L144 70 L92 70 Z M152 46 L178 46 L182 70 L152 70 Z"},
+    jeep:{b:"M24 112 L24 80 Q24 76 30 76 L84 74 L98 40 L250 40 L250 74 L288 76 Q294 76 294 82 L294 112 Z", w:"M106 48 L160 48 L160 72 L96 72 Z M168 48 L242 48 L242 72 L168 72 Z"}
+  }[kind] || null;
+  const k = B || {b:"", w:""};
+  const c = /^#[0-9a-f]{3,8}$/i.test(color || "") ? color : "#2F6FD1";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 150"><ellipse cx="160" cy="138" rx="140" ry="7" fill="#000" fill-opacity=".12"/><path d="${k.b}" fill="${c}"/><path d="${k.b}" fill="#fff" fill-opacity=".10" transform="translate(0,-2) scale(1,.55) translate(0,40)"/><path d="${k.w}" fill="#1d2430" fill-opacity=".85"/><rect x="${kind==='van'?20:26}" y="98" width="14" height="5" rx="2" fill="#FFE9A8"/><g fill="#1b1b1b"><circle cx="82" cy="114" r="22"/><circle cx="238" cy="114" r="22"/></g><g fill="#C9CDD3"><circle cx="82" cy="114" r="10"/><circle cx="238" cy="114" r="10"/></g></svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+const vehImg = v => (v && typeof v.imagen === "string" && v.imagen.startsWith("data:image/")) ? v.imagen : carSVG(carKind((v?.tipo || "") + " " + (v?.nombre || "")), v?.color);
+
+/* ============ configuración por defecto ============ */
+const DEF = {
+  negocio:"Renta de Autos", eslogan:"Reservaciones", logo:"", colorAcento:"#1E3A6E", colorOscuro:"#0F2347",
+  nav:{inicio:"Inicio", consultas:"Consultas", tarifas:"Tarifas", configuracion:"Configuración"},
+  tituloInicio:"Reserva tu auto", subtituloInicio:"Elige dónde y cuándo lo necesitas.",
+  lblRecoleccion:"Recolección", lblDevolucion:"Devolución", lblUbicacion:"Ubicación",
+  phRecoleccion:"¿Dónde necesitas tu auto?", phDevolucion:"¿Dónde termina tu viaje?",
+  lblFechaRec:"Fecha de recolección", lblHoraRec:"Hora de recolección", lblFechaDev:"Fecha de devolución", lblHoraDev:"Hora de devolución",
+  btnBuscar:"Ver vehículos", horaDefecto:"10:00",
+  lblPrecio1:"Precio Público", lblPrecio2:"Precio TVG", mostrarPrecio1:true, mostrarPrecio2:true, mostrarAhorro:true, mostrarFiltros:true, mostrarBeneficios:true,
+  inclusionesTitulo:"Coberturas e inclusiones",
+  coberturasCat:[
+    {id:"c20", nombre:"Cobertura 20%", desc:"20% de responsabilidad en caso de accidente, daño o robo"},
+    {id:"c10", nombre:"Cobertura 10%", desc:"10% de responsabilidad en caso de accidente, daño o robo"},
+    {id:"c0", nombre:"Cobertura 0% B2B", desc:"0% de responsabilidad en caso de accidente, daño o robo"}
+  ],
+  complementos:[{id:"PRA", desc:""}, {id:"PAI", desc:""}, {id:"ALI", desc:""}],
+  cobFlota:{
+    "FLOTA REGULAR":{activas:["c20","c10","c0"], def:"c0"},
+    "FLOTA PRESTIGE":{activas:["c20","c10","c0"], def:"c10"},
+    "FLOTA ESPECIAL":{activas:["c20","c10","c0"], def:"c10"}
+  },
+  coberturas:{"FLOTA REGULAR":"Cobertura Completa", "FLOTA PRESTIGE":"Cobertura Estándar", "FLOTA ESPECIAL":"Cobertura Completa"},
+  depositos:{"FLOTA REGULAR":1500, "FLOTA PRESTIGE":15000, "FLOTA ESPECIAL":5000},
+  dropoffs:[], dropoffDefault:0,
+  inclusiones:{
+    "FLOTA REGULAR":["Daños a terceros por $700,000","Todos los impuestos incluidos","Kilometraje ilimitado","Conductor adicional sin costo"],
+    "FLOTA PRESTIGE":["Daños a terceros por $700,000","Todos los impuestos incluidos","Kilometraje ilimitado","Conductor adicional sin costo"],
+    "FLOTA ESPECIAL":["Daños a terceros por $700,000","Todos los impuestos incluidos","Kilometraje ilimitado","Conductor adicional sin costo"]
+  },
+  notaMoneda:"Las tarifas se muestran en pesos mexicanos (MXN). El pago final será en la moneda de la ubicación.",
+  ubicaciones:["PLAYA DEL CARMEN","CANCUN APTO","CANCUN CENTRO","TULUM CENTRO","TULUM APTO","CHETUMAL APTO","MERIDA APTO","MERIDA CENTRO"],
+  agentes:["ALEXIS CAMARILLO","PEDRO CHABLE","VICTORIA RAMIREZ","BEATRIZ FERNANDEZ","CHRISTIAN PALMA","CARLOS MARTINEZ","JUAN CARLOS MENDEZ","JESSICA ESQUIVEL","GENARO PAT","INEZ SANCHEZ","ANGEL MAY"],
+  voucherTitulo:"Confirmación de reservación",
+  voucherTerminos:"Presenta esta confirmación, licencia de conducir vigente, identificación oficial y tarjeta de crédito a nombre del titular al recoger el vehículo. Tarifa por día sujeta a disponibilidad. Coberturas y cargos adicionales se contratan en mostrador.",
+  voucherContacto:""
+};
+const DEF_USER = "admin", DEF_PASS = "admin123", SALT = "rsv-v1";
+const ESTATUS = ["Confirmada", "En curso", "Finalizada", "Cancelada"];
+
+/* ============ estado ============ */
+const S = {
+  db:null, user:null, dl:null, myName:"", dbState:"connecting",
+  cfgRaw:{}, cfg:structuredClone(DEF), acceso:null,
+  tarifas:[], vehiculos:[], reservas:[], loaded:{tar:false, veh:false, res:false, cfg:false},
+  search:null, over:{}, filt:{flota:"", pax:0, orden:"precio"},
+  admin:false, canWrite:true, cfgTab:"identidad", tarEdit:null, cq:{q:"", st:"", desde:"", hasta:""}, vehDraft:{}
+};
+function mergeCfg(raw) {
+  const c = structuredClone(DEF);
+  for (const k of Object.keys(raw || {})) {
+    if (k === "nav" && raw.nav && typeof raw.nav === "object") c.nav = {...DEF.nav, ...raw.nav};
+    else if (raw[k] !== undefined && raw[k] !== null) c[k] = raw[k];
+  }
+  if (!Array.isArray(c.ubicaciones) || !c.ubicaciones.length) c.ubicaciones = DEF.ubicaciones.slice();
+  if (!Array.isArray(c.agentes) || !c.agentes.length) c.agentes = DEF.agentes.slice();
+  for (const k of ["inclusiones", "coberturas", "depositos", "cobFlota"]) if (!c[k] || typeof c[k] !== "object" || Array.isArray(c[k])) c[k] = structuredClone(DEF[k]);
+  if (!Array.isArray(c.dropoffs)) c.dropoffs = [];
+  if (!Array.isArray(c.coberturasCat) || !c.coberturasCat.length) c.coberturasCat = structuredClone(DEF.coberturasCat);
+  if (!Array.isArray(c.complementos)) c.complementos = structuredClone(DEF.complementos);
+  c.dropoffDefault = toNum(c.dropoffDefault);
+  return c;
+}
+const tarOf = v => S.tarifas.find(t => t.id === v?.tarifaId);
+const flotaKey = f => String(f || "").trim().toUpperCase();
+function byFlota(obj, flota, fallback) {
+  const k = flotaKey(flota), hit = Object.keys(obj || {}).find(x => flotaKey(x) === k);
+  return hit != null ? obj[hit] : (obj || {})["FLOTA REGULAR"] ?? fallback;
+}
+const cobFor = flota => String(byFlota(S.cfg.coberturas, flota, "") || "");
+const depFor = flota => round2(toNum(byFlota(S.cfg.depositos, flota, 0)));
+function dropFor(u1, u2) {
+  if (!u1 || !u2 || flotaKey(u1) === flotaKey(u2)) return 0;
+  const a = flotaKey(u1), b = flotaKey(u2);
+  const hit = (S.cfg.dropoffs || []).find(d => (flotaKey(d.a) === a && flotaKey(d.b) === b) || (flotaKey(d.a) === b && flotaKey(d.b) === a));
+  return round2(hit ? toNum(hit.costo) : toNum(S.cfg.dropoffDefault));
+}
+const TARJ = {credito:"Tarjeta de crédito", debito:"Tarjeta de débito"};
+const RESP_RE = /\d+\s*%\s*(de\s*)?responsabilidad/i;
+function depVeh(t, tarjeta) {
+  if (!t) return null;
+  if (tarjeta === "debito") { const v = t.depDebito; return (v == null || v === "" || !(toNum(v) > 0)) ? null : round2(toNum(v)); }
+  const v = t.depCredito; return (v == null || v === "") ? depFor(t.flota) : round2(toNum(v));
+}
+function covsFor(flota) {
+  const cat = S.cfg.coberturasCat, cf = byFlota(S.cfg.cobFlota, flota, null);
+  const act = cf && Array.isArray(cf.activas) ? cf.activas : cat.map(x => x.id);
+  const l = cat.filter(x => act.includes(x.id)); return l.length ? l : cat;
+}
+function covDefault(flota) { const cf = byFlota(S.cfg.cobFlota, flota, null), l = covsFor(flota); return l.find(x => x.id === cf?.def) || l[0]; }
+const covSnap = cv => cv ? {id:cv.id, nombre:cv.nombre || "", desc:cv.desc || ""} : null;
+const compLabel = x => typeof x === "string" ? x : (x.id + (x.desc ? " – " + x.desc : ""));
+function inclFor(flota) {
+  const inc = S.cfg.inclusiones || {}, k = flotaKey(flota);
+  const hit = Object.keys(inc).find(x => flotaKey(x) === k);
+  const list = hit ? inc[hit] : (inc["FLOTA REGULAR"] || []);
+  return Array.isArray(list) ? list.filter(x => x && !RESP_RE.test(x)) : [];
+}
+const flotaCls = f => /prestige/i.test(f || "") ? "prestige" : /especial/i.test(f || "") ? "especial" : "";
+
+/* ============ UI genérica ============ */
+function toast(msg, bad) {
+  const t = document.createElement("div"); t.className = "toast" + (bad ? " bad" : ""); t.textContent = msg;
+  $("#toasts").appendChild(t); setTimeout(() => t.remove(), bad ? 6000 : 3200);
+}
+function openModal(html, cls = "") {
+  const bg = document.createElement("div"); bg.className = "modal-bg";
+  bg.innerHTML = `<div class="modal ${cls}" role="dialog" aria-modal="true">${html}</div>`;
+  bg.addEventListener("mousedown", e => { if (e.target === bg) closeModal(bg); });
+  $("#modal-root").appendChild(bg);
+  bg.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => closeModal(bg)));
+  setTimeout(() => { const f = bg.querySelector("input:not([type=hidden]),select,textarea,button.btn"); f && f.focus(); }, 30);
+  return bg;
+}
+function closeModal(bg) { (bg || $("#modal-root").lastElementChild)?.remove(); }
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#modal-root").lastElementChild) closeModal(); });
+function confirmBox(msg, okLabel = "Confirmar", danger = false) {
+  return new Promise(res => {
+    const m = openModal(`<div class="modal-head"><h2>¿Confirmas?</h2></div><div class="modal-body"><p style="margin:0">${esc(msg)}</p></div>
+      <div class="modal-foot"><button class="btn" data-no>Cancelar</button><button class="btn ${danger ? "danger" : "dark"}" data-yes>${esc(okLabel)}</button></div>`, "narrow");
+    m.querySelector("[data-no]").onclick = () => { closeModal(m); res(false); };
+    m.querySelector("[data-yes]").onclick = () => { closeModal(m); res(true); };
+  });
+}
+function writeErr(e, what) {
+  const code = e?.code || "";
+  if (code === "invalid_argument" && S.canWrite) { S.canWrite = false; renderBanners(); toast("Tu acceso solo permite consultar. Pide acceso de Colaborador para " + what + ".", true); return; }
+  if (code === "quota_exceeded") { toast("La base de datos está llena. Elimina registros antiguos para continuar.", true); return; }
+  toast("No se pudo " + what + ". Revisa tu conexión e inténtalo de nuevo.", true);
+}
+async function withRetry(fn) {
+  try { return await fn(); }
+  catch (e) { if (e?.code === "unavailable") { await new Promise(r => setTimeout(r, 600 + Math.random() * 900)); return await fn(); } throw e; }
+}
+function needDb() { if (!S.db) { toast("Sin conexión a la base de datos compartida. Abre la página con tu cuenta.", true); return false; } if (!S.canWrite) { toast("Tu acceso solo permite consultar.", true); return false; } return true; }
+
+/* ============ marca y navegación ============ */
+function applyTheme() {
+  const c = S.cfg, r = document.documentElement.style;
+  if (/^#[0-9a-f]{6}$/i.test(c.colorAcento)) { r.setProperty("--accent", c.colorAcento); r.setProperty("--accent-ink", inkFor(c.colorAcento)); }
+  if (/^#[0-9a-f]{6}$/i.test(c.colorOscuro)) { r.setProperty("--ink", c.colorOscuro); r.setProperty("--ink-fg", inkFor(c.colorOscuro)); }
+  const b = $("#brand");
+  b.innerHTML = (c.logo && String(c.logo).startsWith("data:image/") ? `<img src="${esc(c.logo)}" alt="">` : `<span class="mark">${esc((c.negocio || "R").trim().charAt(0).toUpperCase())}</span>`)
+    + `<span><b>${esc(c.negocio)}</b><span>${esc(c.eslogan)}</span></span>`;
+}
+const VIEWS = ["inicio", "consultas", "tarifas", "configuracion"];
+const LOCKED = new Set(["tarifas", "configuracion"]);
+function curView() { const h = (location.hash || "").replace("#", ""); return VIEWS.includes(h) ? h : "inicio"; }
+function renderNav() {
+  const v = curView();
+  $("#nav").innerHTML = VIEWS.map(k => `<a href="#${k}" class="${k === v ? "on" : ""}">${LOCKED.has(k) && !S.admin ? IC.lock : ""}${esc(S.cfg.nav[k] || DEF.nav[k])}</a>`).join("");
+}
+function renderBanners() {
+  const out = [];
+  if (S.dbState === "none" && !window.claude) out.push(`<div class="banner warn" style="display:grid;gap:10px"><span><b>Falta conectar la hoja de Google.</b> Pega la URL de tu Apps Script (termina en <span class="mono">/exec</span>). Se guarda en este navegador.</span>
+    <form id="gs-form" style="display:flex;gap:8px;flex-wrap:wrap"><input class="inp sm" id="gs-url" placeholder="https://script.google.com/macros/s/…/exec" style="flex:1 1 280px"><button class="btn sm dark" type="submit">Conectar</button></form></div>`);
+  else if (S.dbState === "none") out.push(`<div class="banner warn">Esta vista no tiene acceso a la base compartida, así que no se guardarán reservas. Abre la página con tu cuenta de claude.ai.</div>`);
+  else if (S.dbState === "slow") out.push(`<div class="banner warn">No se ha podido conectar con la base de datos todavía. Los datos pueden no estar al día.</div>`);
+  if (!S.canWrite) out.push(`<div class="banner info">Tu nivel de acceso es solo de consulta. Pide acceso de Colaborador al dueño para registrar o editar.</div>`);
+  $("#banners").innerHTML = out.join("");
+  const gf = $("#gs-form");
+  if (gf) gf.addEventListener("submit", e => { e.preventDefault(); const u = $("#gs-url").value.trim(); if (!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(u)) { toast("La URL debe ser la de tu Apps Script y empezar con https://script.google.com/", true); return; } lsL.set("rsv_sheets_url", u); location.reload(); });
+}
+function render() {
+  applyTheme(); renderNav(); renderBanners();
+  const v = curView(), app = $("#app");
+  if (LOCKED.has(v) && !S.admin) return renderLogin(app, v);
+  if (v === "inicio") renderInicio(app);
+  else if (v === "consultas") renderConsultas(app);
+  else if (v === "tarifas") renderTarifas(app);
+  else renderConfig(app);
+}
+window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
+
+/* ============ acceso admin ============ */
+async function expectedHash() {
+  const a = S.acceso;
+  if (a && a.hash && a.usuario) return {usuario:a.usuario, hash:a.hash};
+  return {usuario:DEF_USER, hash:await sha(SALT + ":" + DEF_USER + ":" + DEF_PASS)};
+}
+async function checkSession() {
+  const tok = lsGet("rsv_admin"); if (!tok) { S.admin = false; return; }
+  const e = await expectedHash(); S.admin = tok === e.hash;
+}
+function renderLogin(app, v) {
+  app.innerHTML = `<div class="lock panel"><div class="panel-body">
+    <div style="text-align:center"><div class="ico">${IC.lock}</div><h1 style="font-size:22px">${esc(S.cfg.nav[v])}</h1><p class="muted small" style="margin:4px 0 0">Apartado de administrador. Ingresa tu usuario y contraseña.</p></div>
+    <form id="lf" style="display:grid;gap:12px">
+      <label class="f">Usuario<input class="inp" id="lu" autocomplete="username" required></label>
+      <label class="f">Contraseña<input class="inp" id="lp" type="password" autocomplete="current-password" required></label>
+      <div class="err" id="le"></div>
+      <button class="btn dark" type="submit">Entrar</button>
+    </form></div></div>`;
+  $("#lf").addEventListener("submit", async e => {
+    e.preventDefault();
+    const u = $("#lu").value.trim(), p = $("#lp").value, exp = await expectedHash();
+    const h = await sha(SALT + ":" + u + ":" + p);
+    if (u === exp.usuario && h === exp.hash) { lsSet("rsv_admin", h); S.admin = true; render(); toast("Sesión iniciada"); }
+    else $("#le").textContent = "Usuario o contraseña incorrectos.";
+  });
+}
+
+/* ============ INICIO ============ */
+function locOptions(sel, ph) {
+  const list = S.cfg.ubicaciones.slice();
+  if (sel && !list.includes(sel)) list.unshift(sel);
+  return `<option value="">${esc(ph)}</option>` + list.map(u => `<option ${u === sel ? "selected" : ""}>${esc(u)}</option>`).join("");
+}
+const hourOptions = sel => HOURS.map(h => `<option value="${h}" ${h === sel ? "selected" : ""}>${fmtHour(h)}</option>`).join("");
+function renderInicio(app) {
+  const c = S.cfg, s = S.search || {};
+  const hd = HOURS.includes(c.horaDefecto) ? c.horaDefecto : "10:00";
+  const f1 = s.f1 || todayISO(), f2 = s.f2 || addDays(f1, 1);
+  app.innerHTML = `
+  <div class="hero"><div><h1>${esc(c.tituloInicio)}</h1><p>${esc(c.subtituloInicio)}</p></div></div>
+  <form class="search" id="sf" novalidate>
+    <div class="search-grid">
+      <div class="rowlabel">${esc(c.lblRecoleccion)}</div>
+      <label class="f loc">${esc(c.lblUbicacion)}<select class="inp" id="u1">${locOptions(s.u1, c.phRecoleccion)}</select></label>
+      <label class="f">${esc(c.lblFechaRec)}<input class="inp" type="date" id="f1" value="${esc(f1)}"></label>
+      <label class="f">${esc(c.lblHoraRec)}<select class="inp" id="h1">${hourOptions(s.h1 || hd)}</select></label>
+      <div class="rowlabel">${esc(c.lblDevolucion)}</div>
+      <label class="f loc">${esc(c.lblUbicacion)}<select class="inp" id="u2">${locOptions(s.u2, c.phDevolucion)}</select></label>
+      <label class="f">${esc(c.lblFechaDev)}<input class="inp" type="date" id="f2" value="${esc(f2)}"></label>
+      <label class="f">${esc(c.lblHoraDev)}<select class="inp" id="h2">${hourOptions(s.h2 || hd)}</select></label>
+    </div>
+    <div class="search-foot"><label class="same"><input type="checkbox" id="same" ${s.u2 && s.u2 !== s.u1 ? "" : "checked"}> Devolver en la misma ubicación</label><button class="btn yellow" type="submit">${esc(c.btnBuscar)}</button></div>
+    <div class="err" id="se" style="margin-top:10px"></div>
+  </form>
+  <section id="results" aria-live="polite"></section>`;
+  const sync = () => { if ($("#same").checked) { $("#u2").value = $("#u1").value; } };
+  $("#u1").addEventListener("change", sync);
+  $("#same").addEventListener("change", sync);
+  $("#u2").addEventListener("change", () => { $("#same").checked = $("#u2").value === $("#u1").value; });
+  $("#f1").addEventListener("change", () => { if (!$("#f2").value || $("#f2").value <= $("#f1").value) $("#f2").value = addDays($("#f1").value, 1); });
+  $("#sf").addEventListener("submit", e => {
+    e.preventDefault(); sync();
+    const q = {u1:$("#u1").value, u2:$("#u2").value || $("#u1").value, f1:$("#f1").value, h1:$("#h1").value, f2:$("#f2").value, h2:$("#h2").value};
+    const er = !q.u1 ? "Elige la ubicación de recolección." : !q.f1 || !q.f2 ? "Elige las fechas de recolección y devolución." : calcDays(q.f1, q.h1, q.f2, q.h2) < 1 ? "La devolución debe ser posterior a la recolección." : "";
+    $("#se").textContent = er; if (er) return;
+    q.dias = calcDays(q.f1, q.h1, q.f2, q.h2);
+    askTarjeta(S.search?.tarjeta || "credito").then(tj => {
+      if (!tj) return;
+      q.tarjeta = tj; S.search = q; S.over = {};
+      renderResults(); $("#results").scrollIntoView({behavior:"smooth", block:"start"});
+    });
+  });
+  if (S.search) renderResults();
+}
+function askTarjeta(cur) {
+  return new Promise(res => {
+    const m = openModal(`<div class="modal-head"><h2>Depósito en garantía</h2><button class="icon-btn" data-close aria-label="Cerrar">${IC.x}</button></div>
+      <form id="tjf"><div class="modal-body"><p style="margin:0 0 14px">¿Con qué tipo de tarjeta dejará el cliente el depósito?</p>
+        <div class="tj-opts">
+          <label class="tj-opt"><input type="radio" name="tj" value="credito" ${cur !== "debito" ? "checked" : ""}><b>Tarjeta de crédito</b><span>Aplica para todos los vehículos.</span></label>
+          <label class="tj-opt"><input type="radio" name="tj" value="debito" ${cur === "debito" ? "checked" : ""}><b>Tarjeta de débito</b><span>Solo algunos tipos de auto la aceptan y el monto es mayor.</span></label>
+        </div></div>
+      <div class="modal-foot"><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn dark">Continuar</button></div></form>`, "narrow");
+    let done = false;
+    const fin = v => { if (done) return; done = true; res(v); };
+    new MutationObserver((_, o) => { if (!m.isConnected) { o.disconnect(); fin(null); } }).observe($("#modal-root"), {childList:true});
+    $("#tjf", m).addEventListener("submit", e => { e.preventDefault(); const v = $("input[name=tj]:checked", m)?.value || "credito"; fin(v); closeModal(m); });
+  });
+}
+function priceFor(v, kind) {
+  const t = tarOf(v), key = v.id + ":" + kind;
+  const list = t ? toNum(kind === "publico" ? t.publico : t.tvg) : 0;
+  const rate = kind !== "publico" && S.over[key] != null ? S.over[key] : list;
+  return {list, rate, edited:S.over[key] != null && S.over[key] !== list};
+}
+function renderResults() {
+  const box = $("#results"); if (!box || !S.search) return;
+  const c = S.cfg, q = S.search;
+  const vs = S.vehiculos.filter(v => v.activo !== false);
+  const flotas = [...new Set(S.tarifas.map(t => t.flota).filter(Boolean))];
+  let list = vs.filter(v => {
+    const t = tarOf(v);
+    if (S.filt.flota && (t?.flota || "") !== S.filt.flota) return false;
+    if (S.filt.pax && toNum(v.pasajeros) < S.filt.pax) return false;
+    return true;
+  });
+  const p = v => priceFor(v, c.mostrarPrecio2 ? "tvg" : "publico").rate || Infinity;
+  if (S.filt.orden === "precio") list.sort((a, b) => p(a) - p(b));
+  else if (S.filt.orden === "precio-desc") list.sort((a, b) => (p(b) === Infinity ? -1 : p(b)) - (p(a) === Infinity ? -1 : p(a)));
+  else if (S.filt.orden === "pax") list.sort((a, b) => toNum(b.pasajeros) - toNum(a.pasajeros));
+  else list.sort((a, b) => (toNum(a.orden) - toNum(b.orden)) || String(a.nombre).localeCompare(b.nombre));
+  const cols = (c.mostrarPrecio1 ? 1 : 0) + (c.mostrarPrecio2 ? 1 : 0) || 1;
+  const loading = !S.loaded.veh && S.db;
+  box.innerHTML = `
+    <div class="trip">
+      <div class="pt"><b>${esc(q.u1)}</b><span>${esc(fmtDateLong(q.f1))}<i>|</i>${fmtHour(q.h1)}</span></div>
+      <div class="arrow">${IC.arrow}</div>
+      <div class="pt"><b>${esc(q.u2)}</b><span>${esc(fmtDateLong(q.f2))}<i>|</i>${fmtHour(q.h2)}</span></div>
+    </div>
+    <div class="trip-actions"><button class="btn dark" id="mod">${q.dias} ${q.dias === 1 ? "día" : "días"} | Modificar</button></div>
+    <div class="drop-note">Depósito con <b>${esc(TARJ[q.tarjeta] || TARJ.credito)}</b> · <button class="linkbtn" id="chg-tj">Cambiar</button></div>
+    ${dropFor(q.u1, q.u2) > 0 ? `<div class="drop-note">Entrega en otra ubicación: se suma un cargo por drop off de <b class="num">${money(dropFor(q.u1, q.u2))} MXN</b> al total.</div>` : ""}
+    <div class="note">${IC.info}<span>${esc(c.notaMoneda)}</span></div>
+    ${c.mostrarFiltros ? `<div class="filters">
+      <button class="chip ${S.filt.flota ? "" : "on"}" data-fl="">Todos</button>
+      ${flotas.map(f => `<button class="chip ${S.filt.flota === f ? "on" : ""}" data-fl="${esc(f)}">${esc(f)}</button>`).join("")}
+      <label class="chip">${IC.user.replace("<svg", '<svg width="16" height="16"')}<select id="fpax" aria-label="Pasajeros"><option value="0">Pasajeros</option>${[2,4,5,7,8,12].map(n => `<option value="${n}" ${S.filt.pax === n ? "selected" : ""}>${n}+</option>`).join("")}</select></label>
+      <label class="chip">Ordenar<select id="ford" aria-label="Ordenar por"><option value="precio" ${S.filt.orden === "precio" ? "selected" : ""}>Menor precio</option><option value="precio-desc" ${S.filt.orden === "precio-desc" ? "selected" : ""}>Mayor precio</option><option value="pax" ${S.filt.orden === "pax" ? "selected" : ""}>Más pasajeros</option><option value="orden" ${S.filt.orden === "orden" ? "selected" : ""}>Catálogo</option></select></label>
+    </div>` : `<div style="height:20px"></div>`}
+    <div id="cars">${loading ? `<div class="empty"><span class="spin"></span><b style="margin-top:10px">Cargando vehículos…</b></div>` :
+      !list.length ? `<div class="empty"><b>${vs.length ? "Ningún vehículo coincide con los filtros" : "Aún no hay vehículos cargados"}</b>${vs.length ? "Quita algún filtro para ver más opciones." : "Agrégalos en " + esc(c.nav.configuracion) + " → Vehículos."}</div>` :
+      list.map(v => carCard(v, cols)).join("")}</div>`;
+  $("#mod").onclick = () => $("#sf").scrollIntoView({behavior:"smooth"});
+  $("#chg-tj").onclick = () => askTarjeta(q.tarjeta).then(tj => { if (tj) { S.search.tarjeta = tj; renderResults(); } });
+  $$("[data-fl]", box).forEach(b => b.onclick = () => { S.filt.flota = b.dataset.fl; renderResults(); });
+  $("#fpax") && ($("#fpax").onchange = e => { S.filt.pax = +e.target.value; renderResults(); });
+  $("#ford") && ($("#ford").onchange = e => { S.filt.orden = e.target.value; renderResults(); });
+  $$("[data-rate]", box).forEach(inp => inp.addEventListener("change", () => {
+    const val = round2(toNum(inp.value)); S.over[inp.dataset.rate] = val > 0 ? val : null; if (!(val > 0)) delete S.over[inp.dataset.rate]; renderResults();
+  }));
+  $$("[data-reset]", box).forEach(b => b.onclick = () => { delete S.over[b.dataset.reset]; renderResults(); });
+  $$("[data-res]", box).forEach(b => b.onclick = () => {
+    const [vid, kind] = b.dataset.res.split("|"); const v = S.vehiculos.find(x => x.id === vid); if (!v) return;
+    const pr = priceFor(v, kind), t = tarOf(v);
+    openReservaForm(newReserva(v, t, kind, pr));
+  });
+}
+function carCard(v, cols) {
+  const c = S.cfg, t = tarOf(v), d = S.search.dias;
+  const drop = dropFor(S.search.u1, S.search.u2);
+  const tj = S.search.tarjeta || "credito", dep = depVeh(t, tj), noDep = !!t && dep == null;
+  const cv = t ? covDefault(t.flota) : null;
+  const incList = [cv?.desc, ...inclFor(t?.flota)].filter(Boolean);
+  const col = (kind, label) => {
+    const pr = priceFor(v, kind), key = v.id + ":" + kind, total = pr.rate * d + drop;
+    let was = "";
+    if (kind === "tvg" && c.mostrarPrecio1 && t) {
+      const pub = toNum(t.publico); const pubTot = pub * d + drop;
+      if (pubTot > total && total > 0) was = `<s class="num">${money(pubTot)} MXN</s><span class="badge-off">-${Math.round((1 - total / pubTot) * 100)}%</span>`;
+    }
+    const saving = kind === "tvg" && c.mostrarAhorro && c.mostrarPrecio1 && t ? Math.max(0, (toNum(t.publico) - pr.rate) * d) : 0;
+    return `<div class="price">
+      <h3>${esc(label)}</h3>
+      <div class="was">${was}</div>
+      <div class="now num">${t && pr.rate > 0 ? money(total) + " <small>MXN</small>" : "—"}</div>
+      ${kind === "publico" ? `<div class="rate-edit"><span class="num">${t ? money(pr.rate) : "—"} por día × ${d}</span></div>` :
+      `<div class="rate-edit"><span>Tarifa/día</span><input class="num" inputmode="decimal" data-rate="${esc(key)}" value="${t ? pr.rate.toFixed(2) : ""}" aria-label="Tarifa por día ${esc(label)}" ${t ? "" : "disabled"}>${pr.edited ? `<span class="edited">editada</span><button data-reset="${esc(key)}">restablecer</button>` : `<span>× ${d}</span>`}</div>`}
+      <button class="btn dark" data-res="${esc(v.id)}|${kind}" ${t && pr.rate > 0 && !noDep ? "" : "disabled"} ${noDep ? 'title="Requiere tarjeta de crédito para el depósito"' : ""}>RESERVAR</button>
+      ${drop > 0 && t && pr.rate > 0 ? `<div class="small muted num">Incluye drop off ${money(drop)}</div>` : ""}
+      ${saving > 0 ? `<div class="save num">Ahorras: ${money(saving)} MXN</div>` : `<div class="save">${!t ? "Sin tarifa asignada" : pr.rate > 0 ? "" : "Tarifa pendiente"}</div>`}
+    </div>`;
+  };
+  return `<article class="car">
+    <div class="car-main">
+      <div class="car-img"><img src="${esc(vehImg(v))}" alt="${esc(v.nombre)}"></div>
+      <div class="car-info">
+        <h2>${esc(v.nombre)}</h2><div class="bar"></div>
+        <div class="cat">${esc(t?.tipo || v.tipo || "")}${v.codigo ? " / " + esc(v.codigo) : ""}</div>
+        ${t?.flota ? `<div style="margin-top:8px"><span class="flota ${flotaCls(t.flota)}">${esc(t.flota)}</span></div>` : ""}
+        ${c.mostrarBeneficios && incList.length ? `<div class="inc-t">${esc(cv?.nombre || c.inclusionesTitulo)}</div><ul>${incList.map(b => `<li>${esc(b)}</li>`).join("")}</ul>` : ""}
+        ${!t ? "" : noDep ? `<div class="dep warn">No acepta depósito con tarjeta de débito. Solo tarjeta de crédito.</div>` : `<div class="dep">Depósito (${esc(TARJ[tj].toLowerCase())}): <b class="num">${money(dep)} MXN</b></div>`}
+      </div>
+      <div class="prices" style="--cols:${cols}">${c.mostrarPrecio1 ? col("publico", c.lblPrecio1) : ""}${c.mostrarPrecio2 ? col("tvg", c.lblPrecio2) : ""}${!c.mostrarPrecio1 && !c.mostrarPrecio2 ? col("publico", c.lblPrecio1) : ""}</div>
+    </div>
+    <div class="specs">
+      <span>${IC.bag}${esc(v.maletas ?? "")} Maletas</span>
+      ${v.ac !== false ? `<span>${IC.snow}A/C</span>` : ""}
+      <span>${IC.user}${esc(v.pasajeros ?? "")} Pasajeros</span>
+      <span>${IC.gear}Transmisión ${esc(v.transmision || "")}</span>
+    </div>
+  </article>`;
+}
+
+/* ============ reservas: formulario ============ */
+function vehSnap(v, t) {
+  return {id:v.id, nombre:v.nombre || "", tipo:t?.tipo || v.tipo || "", flota:t?.flota || "", codigo:v.codigo || "", pasajeros:v.pasajeros ?? "", maletas:v.maletas ?? "", transmision:v.transmision || "", ac:v.ac !== false, color:v.color || ""};
+}
+function newReserva(v, t, kind, pr) {
+  const q = S.search;
+  return {
+    _new:true, folio:"", estatus:"Confirmada",
+    cliente:{nombre:"", telefono:"", correo:""}, vuelo:"", notas:"", atendio:"",
+    recoleccion:{ubicacion:q.u1, fecha:q.f1, hora:q.h1}, devolucion:{ubicacion:q.u2, fecha:q.f2, hora:q.h2},
+    vehiculo:vehSnap(v, t), tarifaTipo:kind, tarifaEtiqueta:kind === "tvg" ? S.cfg.lblPrecio2 : S.cfg.lblPrecio1,
+    tarifaLista:pr.list, tarifaDiaria:pr.rate, dias:q.dias, dropoff:dropFor(q.u1, q.u2),
+    tarjeta:q.tarjeta || "credito", deposito:depVeh(t, q.tarjeta || "credito") ?? 0,
+    total:round2(pr.rate * q.dias + dropFor(q.u1, q.u2)), rev:0, inclusiones:inclFor(t?.flota),
+    cobertura:covSnap(covDefault(t?.flota)), complementos:[]
+  };
+}
+function openReservaForm(r) {
+  const isNew = !!r._new, c = S.cfg;
+  const vOpts = S.vehiculos.slice().sort((a, b) => toNum(a.orden) - toNum(b.orden)).map(v => `<option value="${esc(v.id)}" ${v.id === r.vehiculo.id ? "selected" : ""}>${esc(v.nombre)}</option>`).join("")
+    + (S.vehiculos.some(v => v.id === r.vehiculo.id) ? "" : `<option value="${esc(r.vehiculo.id)}" selected>${esc(r.vehiculo.nombre)} (ya no está en catálogo)</option>`);
+  const m = openModal(`
+    <div class="modal-head"><h2>${isNew ? "Nueva reservación" : "Editar reservación " + `<span class="mono">${esc(r.folio)}</span>`}</h2><button class="icon-btn" data-close aria-label="Cerrar">${IC.x}</button></div>
+    <form id="rf" novalidate><div class="modal-body">
+      <div class="sum">
+        <div><span>Vehículo</span><b id="s-veh"></b></div>
+        <div><span>Días × tarifa</span><b class="num" id="s-dias"></b></div>
+        <div><span>Drop off</span><b class="num" id="s-drop"></b></div>
+      </div>
+      <div class="ret">
+        <div><span>Total de renta</span><b id="s-tot"></b></div>
+        <div><span>Depósito <i id="s-flota" style="font-style:normal"></i></span><b id="s-dep"></b></div>
+        <div class="hl"><span>Total retención</span><b id="s-retn"></b></div>
+      </div>
+      <div class="sec-t">Cliente</div>
+      <div class="form-grid">
+        <label class="f full">Nombre completo *<input class="inp" id="r-nom" value="${esc(r.cliente.nombre)}" required autocomplete="off"></label>
+        <label class="f">Teléfono<input class="inp" id="r-tel" value="${esc(r.cliente.telefono)}" inputmode="tel" autocomplete="off"></label>
+        <label class="f">Correo<input class="inp" id="r-mail" type="email" value="${esc(r.cliente.correo)}" autocomplete="off"></label>
+        <label class="f">Vuelo / referencia<input class="inp" id="r-vuelo" value="${esc(r.vuelo)}"></label>
+        <label class="f">Atendió *<select class="inp" id="r-at" required><option value="">Elige quién atendió</option>${(r.atendio && !c.agentes.includes(r.atendio) ? [r.atendio, ...c.agentes] : c.agentes).map(a => `<option ${a === r.atendio ? "selected" : ""}>${esc(a)}</option>`).join("")}</select></label>
+      </div>
+      <div class="sec-t">Itinerario</div>
+      <div class="form-grid">
+        <label class="f full">${esc(c.lblRecoleccion)} · ${esc(c.lblUbicacion)}<select class="inp" id="r-u1">${locOptions(r.recoleccion.ubicacion, c.phRecoleccion)}</select></label>
+        <label class="f">${esc(c.lblFechaRec)}<input class="inp" type="date" id="r-f1" value="${esc(r.recoleccion.fecha)}"></label>
+        <label class="f">${esc(c.lblHoraRec)}<select class="inp" id="r-h1">${hourOptions(r.recoleccion.hora)}</select></label>
+        <label class="f full">${esc(c.lblDevolucion)} · ${esc(c.lblUbicacion)}<select class="inp" id="r-u2">${locOptions(r.devolucion.ubicacion, c.phDevolucion)}</select></label>
+        <label class="f">${esc(c.lblFechaDev)}<input class="inp" type="date" id="r-f2" value="${esc(r.devolucion.fecha)}"></label>
+        <label class="f">${esc(c.lblHoraDev)}<select class="inp" id="r-h2">${hourOptions(r.devolucion.hora)}</select></label>
+      </div>
+      <div class="sec-t">Vehículo y tarifa</div>
+      <div class="form-grid">
+        <label class="f full">Vehículo<select class="inp" id="r-v">${vOpts}</select></label>
+        <label class="f">Tipo de tarifa<select class="inp" id="r-k"><option value="publico" ${r.tarifaTipo === "publico" ? "selected" : ""}>${esc(c.lblPrecio1)}</option><option value="tvg" ${r.tarifaTipo === "tvg" ? "selected" : ""}>${esc(c.lblPrecio2)}</option></select></label>
+        <label class="f">Tarifa por día (MXN)<input class="inp num" id="r-rate" inputmode="decimal" value="${esc(Number(r.tarifaDiaria).toFixed(2))}"></label>
+        <label class="f">Drop off (MXN)<input class="inp num" id="r-drop" inputmode="decimal" value="${esc(toNum(r.dropoff).toFixed(2))}"></label>
+        ${isNew ? "" : `<label class="f">Estatus<select class="inp" id="r-st">${ESTATUS.map(s => `<option ${s === r.estatus ? "selected" : ""}>${s}</option>`).join("")}</select></label>`}
+        <label class="f ${isNew ? "" : "full"}">Notas<input class="inp" id="r-notas" value="${esc(r.notas)}"></label>
+      </div>
+      <div class="sec-t">Cobertura y depósito</div>
+      <div class="form-grid">
+        <label class="f full">Cobertura<select class="inp" id="r-cov"></select></label>
+        <div class="full"><span style="font-size:13px;font-weight:600">Complementos incluidos en el precio pactado</span>
+          <div class="comp-list">${c.complementos.map(x => `<label class="check"><input type="checkbox" data-comp="${esc(x.id)}" ${(r.complementos || []).some(y => (y.id || y) === x.id) ? "checked" : ""}> <b>${esc(x.id)}</b>${x.desc ? ` <small>${esc(x.desc)}</small>` : ""}</label>`).join("") || `<span class="muted small">Sin complementos configurados.</span>`}</div></div>
+        <label class="f">Tipo de tarjeta para el depósito<select class="inp" id="r-tj"><option value="credito" ${r.tarjeta !== "debito" ? "selected" : ""}>Tarjeta de crédito</option><option value="debito" ${r.tarjeta === "debito" ? "selected" : ""}>Tarjeta de débito</option></select></label>
+        <label class="f">Depósito en garantía (MXN)<input class="inp num" id="r-dep" inputmode="decimal" value="${esc(toNum(r.deposito ?? depFor(r.vehiculo?.flota)).toFixed(2))}"></label>
+        <div class="full small" id="r-depnote"></div>
+      </div>
+      <div class="err" id="r-err" style="margin-top:12px"></div>
+    </div>
+    <div class="modal-foot"><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn dark" id="r-ok">${isNew ? "Confirmar reservación" : "Guardar cambios"}</button></div>
+    </form>`);
+  const st = {rateTouched:false, depTouched:!isNew, vehiculo:{...r.vehiculo}};
+  const curTar = () => S.tarifas.find(x => x.id === (S.vehiculos.find(v => v.id === st.vehiculo.id)?.tarifaId));
+  const rCov = r.cobertura && typeof r.cobertura === "object" ? r.cobertura : null;
+  const fillCov = keepId => {
+    const list = covsFor(st.vehiculo.flota).slice();
+    if (rCov && !list.some(x => x.id === rCov.id) && keepId === rCov.id) list.unshift(rCov);
+    const sel = list.find(x => x.id === keepId) ? keepId : covDefault(st.vehiculo.flota)?.id;
+    $("#r-cov", m).innerHTML = list.map(x => `<option value="${esc(x.id)}" ${x.id === sel ? "selected" : ""}>${esc(x.nombre)}${x.desc ? " — " + esc(x.desc) : ""}</option>`).join("");
+  };
+  const fillDep = force => {
+    const t = curTar(), tj = $("#r-tj", m).value, val = depVeh(t, tj), note = $("#r-depnote", m);
+    if (force || !st.depTouched) $("#r-dep", m).value = (val ?? 0).toFixed(2);
+    const sug = val == null ? null : val;
+    note.innerHTML = t && val == null && tj === "debito" ? `<div class="warn-note">Este tipo de auto no acepta depósito con tarjeta de débito. Cambia a tarjeta de crédito o captura el monto si se autorizó una excepción.</div>`
+      : sug != null && round2(toNum($("#r-dep", m).value)) !== sug ? `<span class="muted">Depósito sugerido para ${esc(TARJ[tj].toLowerCase())}: ${money(sug)} · <button type="button" class="linkbtn" id="r-deprst">usar sugerido</button></span>` : "";
+    const b = $("#r-deprst", m); if (b) b.onclick = () => { st.depTouched = false; fillDep(true); recalc(); };
+  };
+  const recalc = () => {
+    const d = calcDays($("#r-f1", m).value, $("#r-h1", m).value, $("#r-f2", m).value, $("#r-h2", m).value);
+    const rate = round2(toNum($("#r-rate", m).value)), drop = round2(toNum($("#r-drop", m).value)), dep = round2(toNum($("#r-dep", m).value));
+    const renta = round2(rate * d + drop);
+    $("#s-veh", m).textContent = st.vehiculo.nombre;
+    $("#s-dias", m).textContent = d ? d + " × " + money(rate) : "—";
+    $("#s-drop", m).textContent = drop > 0 ? money(drop) : "Sin cargo";
+    $("#s-flota", m).textContent = "· " + ($("#r-tj", m).value === "debito" ? "Débito" : "Crédito");
+    $("#s-tot", m).textContent = d ? money(renta) : "—";
+    $("#s-dep", m).textContent = money(dep);
+    $("#s-retn", m).textContent = d ? money(renta + dep) : "—";
+    return {d, rate, drop, dep, renta};
+  };
+  const fillDrop = () => { if (!st.dropTouched) $("#r-drop", m).value = dropFor($("#r-u1", m).value, $("#r-u2", m).value || $("#r-u1", m).value).toFixed(2); recalc(); };
+  $("#r-drop", m).addEventListener("input", () => { st.dropTouched = true; recalc(); });
+  ["#r-u1", "#r-u2"].forEach(sel => $(sel, m).addEventListener("change", fillDrop));
+  const lockRate = () => { const pub = $("#r-k", m).value === "publico"; const el = $("#r-rate", m); el.readOnly = pub; el.title = pub ? "El precio público solo se cambia en Tarifas" : ""; el.style.background = pub ? "var(--surface-2)" : ""; };
+  const fillRate = () => {
+    const v = S.vehiculos.find(x => x.id === $("#r-v", m).value);
+    if (v) { const t = tarOf(v); st.vehiculo = vehSnap(v, t); if (t) $("#r-rate", m).value = toNum($("#r-k", m).value === "tvg" ? t.tvg : t.publico).toFixed(2); }
+    fillCov($("#r-cov", m).value); fillDep(); lockRate(); recalc();
+  };
+  $("#r-v", m).addEventListener("change", () => { st.depTouched = false; fillRate(); });
+  $("#r-tj", m).addEventListener("change", () => { st.depTouched = false; fillDep(true); recalc(); });
+  $("#r-dep", m).addEventListener("input", () => { st.depTouched = true; fillDep(); recalc(); });
+  fillCov(rCov?.id); fillDep();
+  $("#r-k", m).addEventListener("change", fillRate);
+  lockRate();
+  ["#r-f1", "#r-h1", "#r-f2", "#r-h2", "#r-rate"].forEach(s => $(s, m).addEventListener("input", recalc));
+  ["#r-f1", "#r-h1", "#r-f2", "#r-h2"].forEach(s => $(s, m).addEventListener("change", recalc));
+  recalc();
+  $("#rf", m).addEventListener("submit", async e => {
+    e.preventDefault();
+    const {d, rate, drop, dep, renta} = recalc(), err = $("#r-err", m);
+    const nom = $("#r-nom", m).value.trim(), at = $("#r-at", m).value.trim(), mail = $("#r-mail", m).value.trim();
+    const msg = !$("#r-cov", m).value ? "Elige la cobertura." : !(dep >= 0) ? "Revisa el monto del depósito." : !nom ? "Escribe el nombre del cliente." : !at ? "Indica quién atendió." : (mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) ? "El correo no es válido." : !$("#r-u1", m).value ? "Elige la ubicación de recolección." : d < 1 ? "La devolución debe ser posterior a la recolección." : !(rate > 0) ? "La tarifa por día debe ser mayor a cero." : "";
+    err.textContent = msg; if (msg) return;
+    if (!needDb()) return;
+    const kind = $("#r-k", m).value;
+    const data = {
+      estatus:isNew ? "Confirmada" : $("#r-st", m).value,
+      cliente:{nombre:nom, telefono:$("#r-tel", m).value.trim(), correo:mail},
+      vuelo:$("#r-vuelo", m).value.trim(), notas:$("#r-notas", m).value.trim(), atendio:at,
+      recoleccion:{ubicacion:$("#r-u1", m).value, fecha:$("#r-f1", m).value, hora:$("#r-h1", m).value},
+      devolucion:{ubicacion:$("#r-u2", m).value || $("#r-u1", m).value, fecha:$("#r-f2", m).value, hora:$("#r-h2", m).value},
+      vehiculo:st.vehiculo, tarifaTipo:kind, tarifaEtiqueta:kind === "tvg" ? S.cfg.lblPrecio2 : S.cfg.lblPrecio1,
+      tarifaDiaria:rate, dias:d, dropoff:drop, deposito:dep, tarjeta:$("#r-tj", m).value, total:renta, retencion:round2(renta + dep),
+      inclusiones:inclFor(st.vehiculo.flota),
+      cobertura:covSnap(S.cfg.coberturasCat.find(x => x.id === $("#r-cov", m).value) || (rCov && rCov.id === $("#r-cov", m).value ? rCov : null)),
+      complementos:$$("[data-comp]", m).filter(x => x.checked).map(x => { const k = S.cfg.complementos.find(y => y.id === x.dataset.comp); return {id:x.dataset.comp, desc:k?.desc || ""}; })
+    };
+    const t = S.tarifas.find(x => x.id === (S.vehiculos.find(v => v.id === st.vehiculo.id)?.tarifaId));
+    data.tarifaLista = t ? toNum(kind === "tvg" ? t.tvg : t.publico) : (r.tarifaLista || rate);
+    const btn = $("#r-ok", m); btn.disabled = true; btn.innerHTML = `<span class="spin"></span> Guardando…`;
+    try {
+      let saved;
+      if (isNew) saved = await createReserva(data);
+      else saved = await updateReserva(r, data);
+      if (!saved) { btn.disabled = false; btn.textContent = "Guardar cambios"; return; }
+      closeModal(m); toast(isNew ? "Reservación " + saved.folio + " creada" : "Reservación " + saved.folio + " actualizada");
+      openVoucher(saved);
+    } catch (ex) { writeErr(ex, isNew ? "guardar la reservación" : "actualizar la reservación"); btn.disabled = false; btn.textContent = isNew ? "Confirmar reservación" : "Guardar cambios"; }
+  });
+}
+function makeFolio() {
+  const d = new Date(), a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let r = ""; const buf = new Uint32Array(4); try { crypto.getRandomValues(buf); } catch { for (let i = 0; i < 4; i++) buf[i] = Math.random() * 1e9; }
+  for (const x of buf) r += a[x % a.length];
+  return "R" + String(d.getFullYear()).slice(2) + String(d.getMonth()+1).padStart(2,"0") + String(d.getDate()).padStart(2,"0") + "-" + r;
+}
+async function createReserva(data) {
+  const uid = S.user ? await S.user.id().catch(() => null) : null;
+  for (let i = 0; i < 4; i++) {
+    const folio = makeFolio(), ref = S.db.collection("reservas").doc(folio);
+    const ex = await withRetry(() => ref.get());
+    if (ex.exists) continue;
+    const now = new Date().toISOString();
+    const doc = {...data, folio, creadoEn:now, creadoPor:uid || "", actualizadoEn:now, actualizadoPor:data.atendio, rev:1,
+      historial:[{en:now, por:data.atendio, accion:"Creada"}]};
+    await withRetry(() => ref.set(doc));
+    return doc;
+  }
+  throw {code:"unavailable"};
+}
+async function updateReserva(orig, data) {
+  const ref = S.db.collection("reservas").doc(orig.folio);
+  const cur = await withRetry(() => ref.get());
+  if (!cur.exists) { toast("Esta reservación ya no existe.", true); return null; }
+  const curD = cur.data();
+  if ((curD.rev || 0) !== (orig.rev || 0)) {
+    toast("Otro usuario modificó esta reservación mientras la editabas. Vuelve a abrirla para ver los cambios.", true);
+    return null;
+  }
+  const now = new Date().toISOString();
+  const cambios = [];
+  if (curD.estatus !== data.estatus) cambios.push("estatus → " + data.estatus);
+  if (curD.total !== data.total) cambios.push("total → " + money(data.total));
+  if (curD.vehiculo?.id !== data.vehiculo.id) cambios.push("vehículo → " + data.vehiculo.nombre);
+  const hist = (Array.isArray(curD.historial) ? curD.historial : []).slice(-40);
+  hist.push({en:now, por:data.atendio, accion:"Editada" + (cambios.length ? ": " + cambios.join(", ") : "")});
+  const patch = {...data, actualizadoEn:now, actualizadoPor:data.atendio, rev:(curD.rev || 0) + 1, historial:hist};
+  await withRetry(() => ref.update(patch));
+  return {...curD, ...patch};
+}
+
+/* ============ comprobante ============ */
+const depOf = r => r.deposito != null ? toNum(r.deposito) : depFor(r.vehiculo?.flota);
+function voucherHTML(r) {
+  const c = S.cfg, ac = /^#[0-9a-f]{6}$/i.test(c.colorAcento) ? c.colorAcento : "#1E3A6E";
+  const cov = r.cobertura && typeof r.cobertura === "object" ? r.cobertura : null;
+  const comps = Array.isArray(r.complementos) ? r.complementos : [];
+  const baseIncl = Array.isArray(r.inclusiones) && r.inclusiones.length ? r.inclusiones : inclFor(r.vehiculo?.flota);
+  const incl = [cov?.desc, ...comps.map(x => compLabel(x) + " (incluido)"), ...(cov ? baseIncl.filter(x => !RESP_RE.test(x)) : baseIncl)].filter(Boolean);
+  const covTitle = cov ? cov.nombre : (typeof r.cobertura === "string" && r.cobertura) || c.inclusionesTitulo;
+  const v = r.vehiculo || {}, veh = S.vehiculos.find(x => x.id === v.id) || v;
+  return `<div class="voucher">
+    <div class="vh" style="background:${/^#[0-9a-f]{6}$/i.test(c.colorOscuro) ? c.colorOscuro : "#0F2347"}">
+      <div class="vb">${c.logo && String(c.logo).startsWith("data:image/") ? `<img src="${esc(c.logo)}" alt="">` : `<span class="mk" style="background:${ac};color:${inkFor(ac)}">${esc((c.negocio || "R").charAt(0).toUpperCase())}</span>`}
+        <div><b>${esc(c.negocio)}</b><small>${esc(c.eslogan)}</small></div></div>
+      <div class="vfol"><span>Folio</span><b>${esc(r.folio)}</b></div>
+    </div>
+    <div class="vstripe" style="background:${ac}"></div>
+    <div class="vbody">
+      <div class="vtitle"><h3>${esc(c.voucherTitulo)}</h3><span class="vst ${esc(r.estatus)}">${esc(r.estatus)}</span></div>
+      <div class="vtrip">
+        <div><div class="lbl">${esc(c.lblRecoleccion)}</div><b>${esc(r.recoleccion?.ubicacion)}</b><span>${esc(fmtDateLong(r.recoleccion?.fecha))} · ${fmtHour(r.recoleccion?.hora)}</span></div>
+        <div><div class="lbl">${esc(c.lblDevolucion)}</div><b>${esc(r.devolucion?.ubicacion)}</b><span>${esc(fmtDateLong(r.devolucion?.fecha))} · ${fmtHour(r.devolucion?.hora)}</span></div>
+      </div>
+      <div class="vcar">
+        <div class="vi"><img src="${esc(vehImg(veh))}" alt=""></div>
+        <div><h4>${esc(v.nombre)}</h4><div class="cat">${esc(v.tipo)}${v.codigo ? " / " + esc(v.codigo) : ""}${v.flota ? " · " + esc(v.flota) : ""}</div>
+          <div class="sp">${esc(v.pasajeros)} pasajeros · ${esc(v.maletas)} maletas · ${v.ac !== false ? "A/C · " : ""}Transmisión ${esc(v.transmision)}</div></div>
+      </div>
+      <div class="vgrid">
+        <div><div class="lbl">Cliente</div><b>${esc(r.cliente?.nombre)}</b></div>
+        <div><div class="lbl">Teléfono / correo</div><b>${esc([r.cliente?.telefono, r.cliente?.correo].filter(Boolean).join(" · ") || "—")}</b></div>
+        <div><div class="lbl">Vuelo / referencia</div><b>${esc(r.vuelo || "—")}</b></div>
+        <div><div class="lbl">Atendió</div><b>${esc(r.atendio || "—")}</b></div>
+        ${r.notas ? `<div style="grid-column:1/-1"><div class="lbl">Notas</div><b>${esc(r.notas)}</b></div>` : ""}
+      </div>
+      <table>
+        <tr><td>Tarifa (${esc(r.tarifaEtiqueta)}) por día</td><td class="r">${money(r.tarifaDiaria)} MXN</td></tr>
+        <tr><td>Días de renta</td><td class="r">${esc(r.dias)}</td></tr>
+        <tr><td>Subtotal renta</td><td class="r">${money(toNum(r.tarifaDiaria) * toNum(r.dias))} MXN</td></tr>
+        ${toNum(r.dropoff) > 0 ? `<tr><td>Drop off (entrega en otra ubicación)</td><td class="r">${money(r.dropoff)} MXN</td></tr>` : ""}
+        <tr class="tot"><td>Total</td><td class="r">${money(r.total)} MXN</td></tr>
+      </table>
+      <div class="vret">
+        <div><div class="lbl">Total de renta</div><b>${money(r.total)}</b></div>
+        <div><div class="lbl">Depósito · ${esc(TARJ[r.tarjeta] || TARJ.credito)}</div><b>${money(depOf(r))}</b></div>
+        <div class="hl"><div class="lbl">Total retención</div><b>${money(toNum(r.total) + depOf(r))}</b></div>
+      </div>
+      ${incl.length ? `<div class="vinc"><div class="lbl">${esc(covTitle)}${r.vehiculo?.flota ? " · " + esc(r.vehiculo.flota) : ""}</div><ul>${incl.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+      <div class="vterms">${esc(c.voucherTerminos)}${c.voucherContacto ? "<br><b>" + esc(c.voucherContacto) + "</b>" : ""}</div>
+    </div>
+    <div class="vfoot"><span>Emitida: ${esc(fmtStamp(r.creadoEn))}</span><span>${r.actualizadoEn && r.actualizadoEn !== r.creadoEn ? "Última modificación: " + esc(fmtStamp(r.actualizadoEn)) : ""}</span></div>
+  </div>`;
+}
+function openVoucher(r) {
+  const m = openModal(`
+    <div class="modal-head"><h2>Reservación <span class="mono">${esc(r.folio)}</span></h2><button class="icon-btn" data-close aria-label="Cerrar">${IC.x}</button></div>
+    <div class="modal-body"><div class="vprev" id="vp">${voucherHTML(r)}</div></div>
+    <div class="modal-foot">
+      <button class="btn" data-edit>${IC.edit} Editar</button>
+      <button class="btn" data-png>${IC.img} Descargar imagen</button>
+      <button class="btn dark" data-pdf>${IC.pdf} Descargar PDF</button>
+    </div>`);
+  // escalar vista previa en pantallas angostas
+  const fit = () => { const vp = $("#vp", m), vo = vp?.firstElementChild; if (!vo) return; const w = vp.clientWidth - 28; const s = Math.min(1, w / 760); vo.style.transform = `scale(${s})`; vo.style.transformOrigin = "top left"; vp.style.height = (vo.offsetHeight * s + 28) + "px"; };
+  setTimeout(fit, 30); window.addEventListener("resize", fit, {once:true});
+  $("[data-png]", m).onclick = e => exportVoucher(r, "png", e.currentTarget);
+  $("[data-pdf]", m).onclick = e => exportVoucher(r, "pdf", e.currentTarget);
+  $("[data-edit]", m).onclick = () => { const cur = S.reservas.find(x => x.folio === r.folio) || r; closeModal(m); openReservaForm(cur); };
+}
+async function renderCanvas(r) {
+  if (typeof html2canvas !== "function") throw new Error("lib");
+  const cap = $("#capture"); cap.innerHTML = voucherHTML(r);
+  await Promise.all($$("img", cap).map(i => i.complete ? 0 : new Promise(res => { i.onload = i.onerror = res; })));
+  try { await document.fonts?.ready; } catch {}
+  const canvas = await html2canvas(cap.firstElementChild, {scale:2, backgroundColor:"#FFFFFF", useCORS:true, logging:false});
+  cap.innerHTML = ""; return canvas;
+}
+async function exportVoucher(r, fmt, btn) {
+  const label = btn.innerHTML; btn.disabled = true; btn.innerHTML = `<span class="spin"></span> Generando…`;
+  try {
+    const canvas = await renderCanvas(r);
+    let blob, name = "Reserva " + r.folio + "." + fmt;
+    if (fmt === "png") blob = await new Promise(res => canvas.toBlob(res, "image/png"));
+    else {
+      const {jsPDF} = window.jspdf; const pdf = new jsPDF({unit:"pt", format:"letter"});
+      const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight(), mg = 36;
+      let w = pw - mg * 2, h = canvas.height * w / canvas.width;
+      if (h > ph - mg * 2) { h = ph - mg * 2; w = canvas.width * h / canvas.height; }
+      pdf.addImage(canvas.toDataURL("image/jpeg", 0.95), "JPEG", (pw - w) / 2, mg, w, h);
+      pdf.setProperties({title:"Reservación " + r.folio});
+      blob = pdf.output("blob");
+    }
+    await saveFile(name, blob, fmt === "png" ? canvas : null);
+  } catch (e) {
+    toast(e?.message === "lib" ? "No se cargó el generador de archivos. Recarga la página." : "No se pudo generar el archivo.", true);
+  } finally { btn.disabled = false; btn.innerHTML = label; }
+}
+async function saveFile(name, blob, canvas) {
+  if (S.dl) {
+    try { await S.dl.save({filename:name, data:blob}); toast("Archivo listo: " + name); return; }
+    catch (e) {
+      if (e?.code === "declined") return;
+      if (e?.code === "rate_limited") { toast("Ya hay una descarga pendiente de confirmar.", true); return; }
+    }
+  }
+  if (!window.claude) {
+    try { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000); toast("Descargado: " + name); return; } catch {}
+  }
+  if (canvas) {
+    openModal(`<div class="modal-head"><h2>Imagen de la reservación</h2><button class="icon-btn" data-close aria-label="Cerrar">${IC.x}</button></div>
+      <div class="modal-body"><p class="muted small" style="margin-top:0">Esta vista no permite descargas directas. Haz clic derecho (o mantén presionada) la imagen y elige “Guardar imagen”.</p><img src="${canvas.toDataURL("image/png")}" alt="Comprobante" style="width:100%;border:1px solid var(--line);border-radius:8px"></div>`);
+  } else toast("Esta vista no permite descargar archivos. Abre la página en el navegador.", true);
+}
+
+/* ============ CONSULTAS ============ */
+function renderConsultas(app) {
+  const q = S.cq;
+  app.innerHTML = `
+    <div class="view-head"><div><h1>${esc(S.cfg.nav.consultas)}</h1><p>Historial de reservaciones. Busca, edita y descarga el comprobante.</p></div>
+      <a class="btn yellow" href="#inicio">${IC.plus} Nueva reservación</a></div>
+    <div class="stats" id="cstats"></div>
+    <div class="panel">
+      <div class="panel-head"><div class="toolbar" style="flex:1">
+        <input class="inp sm" id="cq" placeholder="Buscar folio, cliente, teléfono o vehículo" value="${esc(q.q)}">
+        <select class="inp sm" id="cst" style="flex:0 1 160px"><option value="">Todos los estatus</option>${ESTATUS.map(s => `<option ${q.st === s ? "selected" : ""}>${s}</option>`).join("")}</select>
+        <label class="small muted" style="display:flex;align-items:center;gap:6px">Recolección del <input class="inp sm" type="date" id="cd1" value="${esc(q.desde)}" style="width:auto"></label>
+        <label class="small muted" style="display:flex;align-items:center;gap:6px">al <input class="inp sm" type="date" id="cd2" value="${esc(q.hasta)}" style="width:auto"></label>
+      </div></div>
+      <div class="tscroll" id="ctable"></div>
+    </div>`;
+  const upd = () => { S.cq = {q:$("#cq").value, st:$("#cst").value, desde:$("#cd1").value, hasta:$("#cd2").value}; renderConsultasTable(); };
+  $("#cq").addEventListener("input", upd); ["#cst", "#cd1", "#cd2"].forEach(s => $(s).addEventListener("change", upd));
+  renderConsultasTable();
+}
+function renderConsultasTable() {
+  const box = $("#ctable"); if (!box) return;
+  const q = S.cq, needle = q.q.trim().toLowerCase();
+  const rows = S.reservas.filter(r => {
+    if (q.st && r.estatus !== q.st) return false;
+    if (q.desde && (r.recoleccion?.fecha || "") < q.desde) return false;
+    if (q.hasta && (r.recoleccion?.fecha || "") > q.hasta) return false;
+    if (needle) { const h = [r.folio, r.cliente?.nombre, r.cliente?.telefono, r.cliente?.correo, r.vehiculo?.nombre, r.atendio, r.vuelo].join(" ").toLowerCase(); if (!h.includes(needle)) return false; }
+    return true;
+  });
+  const hoy = todayISO(), act = rows.filter(r => r.estatus !== "Cancelada");
+  $("#cstats").innerHTML = `
+    <div class="stat"><span>Reservaciones</span><b class="num">${rows.length}</b></div>
+    <div class="stat"><span>Recolecciones hoy</span><b class="num">${rows.filter(r => r.recoleccion?.fecha === hoy && r.estatus !== "Cancelada").length}</b></div>
+    <div class="stat"><span>Canceladas</span><b class="num">${rows.filter(r => r.estatus === "Cancelada").length}</b></div>
+    <div class="stat"><span>Total (sin canceladas)</span><b class="num">${money(act.reduce((a, r) => a + toNum(r.total), 0))}</b></div>`;
+  if (!S.loaded.res && S.db) { box.innerHTML = `<div class="empty" style="margin:18px"><span class="spin"></span><b style="margin-top:10px">Cargando reservaciones…</b></div>`; return; }
+  if (!rows.length) { box.innerHTML = `<div class="empty" style="margin:18px"><b>${S.reservas.length ? "Sin resultados" : "Aún no hay reservaciones"}</b>${S.reservas.length ? "Ajusta la búsqueda o los filtros." : "Crea la primera desde Inicio: elige ubicación y fechas, y pulsa RESERVAR."}</div>`; return; }
+  box.innerHTML = `<table class="t"><thead><tr><th>Folio</th><th>Cliente</th><th>Vehículo</th><th>Recolección</th><th>Devolución</th><th class="r">Días</th><th class="r">Total</th><th>Estatus</th><th>Atendió</th><th class="r">Acciones</th></tr></thead><tbody>
+    ${rows.map(r => `<tr>
+      <td class="mono" style="white-space:nowrap">${esc(r.folio)}</td>
+      <td><b>${esc(r.cliente?.nombre)}</b><div class="small muted">${esc(r.cliente?.telefono || r.cliente?.correo || "")}</div></td>
+      <td>${esc(r.vehiculo?.nombre)}<div class="small muted">${esc(r.tarifaEtiqueta || "")}</div></td>
+      <td style="white-space:nowrap">${esc(fmtDateShort(r.recoleccion?.fecha))} ${fmtHour(r.recoleccion?.hora)}<div class="small muted">${esc(r.recoleccion?.ubicacion)}</div></td>
+      <td style="white-space:nowrap">${esc(fmtDateShort(r.devolucion?.fecha))} ${fmtHour(r.devolucion?.hora)}<div class="small muted">${esc(r.devolucion?.ubicacion)}</div></td>
+      <td class="r num">${esc(r.dias)}</td>
+      <td class="r num" style="white-space:nowrap">${money(r.total)}<div class="small muted">Retención ${money(toNum(r.total) + depOf(r))}</div></td>
+      <td><span class="pill st-${slug(r.estatus)}">${esc(r.estatus)}</span></td>
+      <td class="small">${esc(r.atendio)}</td>
+      <td><div class="actions">
+        <button class="icon-btn" data-a="ver" data-f="${esc(r.folio)}" title="Ver" aria-label="Ver ${esc(r.folio)}">${IC.eye}</button>
+        <button class="icon-btn" data-a="edit" data-f="${esc(r.folio)}" title="Editar" aria-label="Editar ${esc(r.folio)}">${IC.edit}</button>
+        <button class="icon-btn" data-a="png" data-f="${esc(r.folio)}" title="Imagen" aria-label="Imagen ${esc(r.folio)}">${IC.img}</button>
+        <button class="icon-btn" data-a="pdf" data-f="${esc(r.folio)}" title="PDF" aria-label="PDF ${esc(r.folio)}">${IC.pdf}</button>
+      </div></td></tr>`).join("")}
+  </tbody></table>`;
+  $$("[data-a]", box).forEach(b => b.onclick = () => {
+    const r = S.reservas.find(x => x.folio === b.dataset.f); if (!r) return;
+    const a = b.dataset.a;
+    if (a === "ver") openVoucher(r); else if (a === "edit") openReservaForm(r); else exportVoucher(r, a, b);
+  });
+}
+
+/* ============ TARIFAS ============ */
+function tarRowsFromStore() { return S.tarifas.slice().sort((a, b) => toNum(a.orden) - toNum(b.orden)).map(t => ({id:t.id, tipo:t.tipo || "", flota:t.flota || "", publico:toNum(t.publico), tvg:toNum(t.tvg)})); }
+function renderTarifas(app) {
+  if (!S.tarEdit) S.tarEdit = tarRowsFromStore();
+  const last = S.tarifas.reduce((a, t) => (t.actualizadoEn || "") > (a?.actualizadoEn || "") ? t : a, null);
+  app.innerHTML = `
+    <div class="view-head"><div><h1>${esc(S.cfg.nav.tarifas)}</h1><p>Carga aquí las tarifas del día. Los vehículos toman su precio según el tipo de auto.</p></div>
+      <div class="toolbar"><button class="btn ghost" id="t-out">Cerrar sesión</button></div></div>
+    <div class="panel"><div class="panel-body">
+      <div class="rate-sheet">
+        <div class="cap">TARIFAS DE RENTA POR DÍA · ${esc(fmtDateLong(todayISO()).toUpperCase())}</div>
+        <div class="tscroll"><table class="t"><thead><tr><th>Tipo de auto</th><th>Tipo de flota</th><th class="r">Precio público</th><th class="r">${esc(S.cfg.lblPrecio2.replace(/^precio\s*/i, "Precio "))}</th><th class="r">Vehículos</th><th></th></tr></thead>
+        <tbody id="t-body"></tbody></table></div>
+      </div>
+      <div class="toolbar" style="margin-top:12px"><button class="btn sm" id="t-add">${IC.plus} Agregar fila</button><button class="btn sm" id="t-paste">Pegar precios desde Excel</button></div>
+      <p class="muted small" style="margin:12px 0 0">El porcentaje de descuento que ve el cliente se calcula solo: compara el precio público contra el precio TVG. Si cambias cualquiera de los dos, el porcentaje y el “Ahorras” se actualizan.</p>
+      <div class="meta-line">${last ? `<span>Última actualización: ${esc(fmtStamp(last.actualizadoEn))}${last.actualizadoPor ? " por " + esc(last.actualizadoPor) : ""}</span>` : ""}<span id="t-dirty"></span></div>
+      <div class="foot-actions"><button class="btn" id="t-undo">Descartar cambios</button><button class="btn dark" id="t-save">Guardar tarifas del día</button></div>
+    </div></div>
+    <div class="panel" style="margin-top:18px"><div class="panel-head"><h2>Depósitos por tipo de auto</h2><span class="muted small">Monto que se carga por defecto según la tarjeta. Se puede ajustar en cada reserva antes de confirmar.</span></div>
+      <div class="panel-body">
+        <div class="rate-sheet"><div class="cap">DEPÓSITO EN GARANTÍA</div>
+        <div class="tscroll"><table class="t"><thead><tr><th>Tipo de auto</th><th>Tipo de flota</th><th class="r">Tarjeta crédito</th><th class="r">Tarjeta débito</th><th>Débito</th></tr></thead><tbody id="dep-body"></tbody></table></div></div>
+        <div class="toolbar" style="margin-top:12px"><button class="btn sm" id="dep-paste">Pegar depósitos desde Excel</button><span class="muted small" id="dep-dirty"></span></div>
+        <div class="foot-actions"><button class="btn" id="dep-undo">Descartar cambios</button><button class="btn dark" id="dep-save">Guardar depósitos</button></div>
+      </div></div>
+    <div class="panel" style="margin-top:18px"><div class="panel-head"><h2>Coberturas por tipo de flota</h2><span class="muted small">Activa las coberturas que aplican a cada flota y marca cuál sale por defecto al reservar.</span></div>
+      <div class="panel-body" id="cov-box"></div></div>
+    <div class="panel" style="margin-top:18px"><div class="panel-head"><h2>Inclusiones por flota</h2><span class="muted small">Se muestran debajo de la cobertura en cada vehículo y en el comprobante.</span></div>
+      <div class="panel-body"><div class="inc-grid" id="inc-grid"></div>
+      <div class="foot-actions"><button class="btn dark" id="inc-save">Guardar inclusiones</button></div></div></div>
+    <div class="panel" style="margin-top:18px"><div class="panel-head"><h2>Cargos por drop off</h2><span class="muted small">Se cobra cuando el auto se entrega en una ubicación distinta a la de recolección. Cada ruta aplica en ambos sentidos.</span></div>
+      <div class="panel-body">
+        <label class="f" style="max-width:340px">Cargo para rutas no listadas (MXN)<input class="inp num" id="do-def" inputmode="decimal" value="${toNum(S.cfg.dropoffDefault).toFixed(2)}"></label>
+        <div class="tscroll" style="margin-top:14px"><table class="t"><thead><tr><th>Ubicación A</th><th>Ubicación B</th><th class="r">Cargo (MXN)</th><th></th></tr></thead><tbody id="do-body"></tbody></table></div>
+        <div style="margin-top:12px"><button class="btn sm" id="do-add">${IC.plus} Agregar ruta</button></div>
+        <div class="foot-actions"><button class="btn dark" id="do-save">Guardar cargos de drop off</button></div>
+      </div></div>
+    <div class="panel" style="margin-top:18px"><div class="panel-head"><h2>Historial de tarifas</h2><select class="inp sm" id="t-hist" style="width:auto"><option value="">Elige una fecha…</option></select></div><div class="panel-body" id="t-histbox"><p class="muted small" style="margin:0">Cada vez que guardas, se archiva una copia con la fecha del día.</p></div></div>`;
+  drawTarBody();
+  $("#t-add").onclick = () => { S.tarEdit.push({id:"", tipo:"", flota:"FLOTA REGULAR", publico:0, tvg:0}); drawTarBody(); $$("#t-body input[data-k=tipo]").pop()?.focus(); };
+  $("#t-undo").onclick = () => { S.tarEdit = tarRowsFromStore(); drawTarBody(); };
+  $("#t-out").onclick = () => { lsSet("rsv_admin", null); S.admin = false; location.hash = "#inicio"; render(); };
+  $("#t-save").onclick = saveTarifas;
+  $("#t-paste").onclick = pasteTarifas;
+  drawIncl();
+  loadTarHistList();
+}
+function drawIncl() {
+  const g = $("#inc-grid"); if (!g) return;
+  const c = S.cfg, inc = c.inclusiones || {};
+  const keys = [...new Set([...Object.keys(inc).map(flotaKey), ...Object.keys(c.depositos || {}).map(flotaKey), ...S.tarifas.map(t => flotaKey(t.flota)).filter(Boolean)])];
+  const get = (o, k) => { const hit = Object.keys(o || {}).find(x => flotaKey(x) === k); return hit != null ? o[hit] : undefined; };
+  g.innerHTML = keys.map(k => `<div class="cov-card" data-fk="${esc(k)}">
+      <h3>${/PRESTIGE/.test(k) ? "◆" : "✓"} ${esc(k)}</h3>
+      <label class="f">Inclusiones (una por línea)<textarea class="inp" data-x="inc">${esc((get(inc, k) || []).filter(x => !RESP_RE.test(x)).join("\n"))}</textarea></label>
+    </div>`).join("");
+  $("#inc-save").onclick = () => {
+    const ic = {};
+    $$("[data-fk]", g).forEach(card => { ic[card.dataset.fk] = $("[data-x=inc]", card).value.split(/\r?\n/).map(x => x.replace(/^[✓◆\-\s]+/, "").trim()).filter(Boolean); });
+    saveCfg({inclusiones:ic});
+  };
+  drawDrop(); drawCov(); drawDepBody();
+}
+function flotasAll() { return [...new Set([...Object.keys(S.cfg.cobFlota || {}).map(flotaKey), ...S.tarifas.map(t => flotaKey(t.flota)).filter(Boolean)])]; }
+function drawCov() {
+  const box = $("#cov-box"); if (!box) return;
+  const c = S.cfg, cat = c.coberturasCat, fl = flotasAll();
+  const getCf = k => byFlota(c.cobFlota, k, null) || {activas:cat.map(x => x.id), def:cat[0]?.id};
+  box.innerHTML = `<div class="tscroll"><table class="t matrix"><thead><tr><th>Tipo de flota</th>${cat.map(x => `<th>${esc(x.nombre)}</th>`).join("")}</tr></thead><tbody>
+    ${fl.map(k => { const cf = getCf(k); return `<tr data-cf="${esc(k)}"><td><b>${/PRESTIGE/.test(k) ? "◆" : "✓"} ${esc(k)}</b></td>${cat.map(x => `<td><span class="cellopts">
+      <label><input type="checkbox" data-act="${esc(x.id)}" ${(cf.activas || []).includes(x.id) ? "checked" : ""}> Activa</label>
+      <label><input type="radio" name="def-${esc(slug(k))}" data-def="${esc(x.id)}" ${cf.def === x.id ? "checked" : ""}> Por defecto</label></span></td>`).join("")}</tr>`; }).join("")}
+    </tbody></table></div>
+    <div class="sec-t" style="margin-top:18px">Descripción de las coberturas</div>
+    <div class="form-grid">${cat.map(x => `<label class="f">Nombre<input class="inp sm" data-cn="${esc(x.id)}" value="${esc(x.nombre)}"></label><label class="f">Descripción<input class="inp sm" data-cd="${esc(x.id)}" value="${esc(x.desc)}"></label>`).join("")}</div>
+    <div class="sec-t">Complementos (se marcan al reservar como incluidos en el precio pactado)</div>
+    <div class="form-grid">${c.complementos.map((x, i) => `<label class="f">Clave<input class="inp sm" data-ki="${i}" value="${esc(x.id)}"></label><label class="f">Descripción<input class="inp sm" data-kd="${i}" value="${esc(x.desc)}" placeholder="Ej. qué cubre"></label>`).join("")}</div>
+    <div class="foot-actions"><button class="btn dark" id="cov-save">Guardar coberturas</button></div>`;
+  $("#cov-save").onclick = () => {
+    const cobFlota = {};
+    for (const tr of $$("[data-cf]", box)) {
+      const k = tr.dataset.cf, act = $$("[data-act]", tr).filter(x => x.checked).map(x => x.dataset.act), def = $$("[data-def]", tr).find(x => x.checked)?.dataset.def;
+      if (!act.length) { toast(k + ": activa al menos una cobertura.", true); return; }
+      if (!def || !act.includes(def)) { toast(k + ": la cobertura por defecto debe estar activa.", true); return; }
+      cobFlota[k] = {activas:act, def};
+    }
+    const coberturasCat = cat.map(x => ({id:x.id, nombre:$(`[data-cn="${x.id}"]`, box).value.trim() || x.nombre, desc:$(`[data-cd="${x.id}"]`, box).value.trim()}));
+    const complementos = c.complementos.map((x, i) => ({id:$(`[data-ki="${i}"]`, box).value.trim().toUpperCase(), desc:$(`[data-kd="${i}"]`, box).value.trim()})).filter(x => x.id);
+    saveCfg({cobFlota, coberturasCat, complementos});
+  };
+}
+const depRowsFromStore = () => S.tarifas.slice().sort((a, b) => toNum(a.orden) - toNum(b.orden)).map(t => ({id:t.id, tipo:t.tipo || "", flota:t.flota || "", cred:t.depCredito == null || t.depCredito === "" ? null : round2(toNum(t.depCredito)), deb:t.depDebito == null || t.depDebito === "" || !(toNum(t.depDebito) > 0) ? null : round2(toNum(t.depDebito))}));
+const depDirty = () => S.depEdit && JSON.stringify(S.depEdit) !== JSON.stringify(depRowsFromStore());
+function drawDepBody() {
+  const tb = $("#dep-body"); if (!tb) return;
+  if (!S.depEdit) S.depEdit = depRowsFromStore();
+  tb.innerHTML = S.depEdit.length ? S.depEdit.map((r, i) => `<tr>
+    <td>${esc(r.tipo)}</td><td><span class="flota ${flotaCls(r.flota)}">${esc(r.flota)}</span></td>
+    <td class="r"><input class="inp sm num" style="text-align:right;max-width:140px" inputmode="decimal" data-dc="${i}" value="${r.cred == null ? "" : r.cred.toFixed(2)}" placeholder="${toNum(depFor(r.flota)).toFixed(2)}" aria-label="Depósito crédito"></td>
+    <td class="r">${r.deb == null ? `<span class="na">✕ NO APLICA</span>` : `<input class="inp sm num" style="text-align:right;max-width:140px" inputmode="decimal" data-dd="${i}" value="${r.deb.toFixed(2)}" aria-label="Depósito débito">`}</td>
+    <td><label class="check small"><input type="checkbox" data-dn="${i}" ${r.deb == null ? "" : "checked"}> Acepta débito</label></td></tr>`).join("")
+    : `<tr><td colspan="5" class="muted small">Primero carga las tarifas.</td></tr>`;
+  const mark = () => { const d = $("#dep-dirty"); if (d) d.textContent = depDirty() ? "Hay cambios sin guardar." : ""; };
+  $$("[data-dc]", tb).forEach(el => el.addEventListener("change", () => { const v = el.value.trim(); S.depEdit[+el.dataset.dc].cred = v === "" ? null : round2(toNum(v)); mark(); }));
+  $$("[data-dd]", tb).forEach(el => el.addEventListener("change", () => { const v = round2(toNum(el.value)); S.depEdit[+el.dataset.dd].deb = v > 0 ? v : null; drawDepBody(); }));
+  $$("[data-dn]", tb).forEach(el => el.addEventListener("change", () => { const r = S.depEdit[+el.dataset.dn]; r.deb = el.checked ? (r.cred || depFor(r.flota) || 0) : null; drawDepBody(); }));
+  $("#dep-undo").onclick = () => { S.depEdit = depRowsFromStore(); drawDepBody(); };
+  $("#dep-save").onclick = saveDepositos;
+  $("#dep-paste").onclick = pasteDepositos;
+  mark();
+}
+function matchTarifa(tipo) {
+  const s1 = slug(tipo), list = S.tarifas;
+  return list.find(t => t.id === s1 || slug(t.tipo) === s1)
+    || list.find(t => slug(t.tipo).startsWith(s1) || s1.startsWith(slug(t.tipo)))
+    || list.find(t => slug(t.tipo).split("-").slice(0, 2).join("-") === s1.split("-").slice(0, 2).join("-"));
+}
+function pasteDepositos() {
+  const m = openModal(`<div class="modal-head"><h2>Pegar depósitos desde Excel</h2><button class="icon-btn" data-close aria-label="Cerrar">${IC.x}</button></div>
+    <div class="modal-body"><p class="muted small" style="margin-top:0">Copia las columnas <b>Tipo de auto · Tipo de flota · Tarjeta crédito · Tarjeta débito</b>. Escribe “NO APLICA” o ✕ cuando no se acepte débito.</p>
+    <textarea class="inp" id="pd" style="min-height:220px;font-family:var(--f-mono);font-size:13px" placeholder="COMPACTO MANUAL	FLOTA REGULAR	$1,500.00	$5,000.00"></textarea><div class="err" id="pd-e"></div></div>
+    <div class="modal-foot"><button class="btn" data-close>Cancelar</button><button class="btn dark" id="pd-ok">Aplicar a la tabla</button></div>`);
+  $("#pd-ok", m).onclick = () => {
+    if (!S.depEdit) S.depEdit = depRowsFromStore();
+    let n = 0; const miss = [];
+    for (const line of $("#pd", m).value.split(/\r?\n/)) {
+      const cells = line.split(/\t|;|\s{3,}/).map(x => x.trim()).filter((x, i, a) => x !== "" || i < a.length - 1);
+      if (cells.length < 3) continue;
+      const [tipo, , cred, deb] = cells;
+      if (!tipo || /tipo de auto/i.test(tipo) || !/\d/.test(cred || "")) continue;
+      const t = matchTarifa(tipo); const row = t && S.depEdit.find(r => r.id === t.id);
+      if (!row) { miss.push(tipo); continue; }
+      row.cred = round2(toNum(cred));
+      row.deb = !deb || /no\s*aplica|✕|^x$/i.test(deb) || !(toNum(deb) > 0) ? null : round2(toNum(deb));
+      n++;
+    }
+    if (!n) { $("#pd-e", m).textContent = "No se reconocieron filas. Verifica las columnas."; return; }
+    closeModal(m); drawDepBody();
+    toast(n + " filas aplicadas" + (miss.length ? ". Sin coincidencia: " + miss.join(", ") : "") + ". Revisa y pulsa Guardar depósitos.", !!miss.length);
+  };
+}
+async function saveDepositos() {
+  if (!needDb() || !S.depEdit) return;
+  const btn = $("#dep-save"); btn.disabled = true; btn.innerHTML = `<span class="spin"></span> Guardando…`;
+  try {
+    let n = 0;
+    for (const r of S.depEdit) {
+      const cur = S.tarifas.find(t => t.id === r.id); if (!cur) continue;
+      const old = depRowsFromStore().find(x => x.id === r.id);
+      if (old && old.cred === r.cred && old.deb === r.deb) continue;
+      await withRetry(() => S.db.collection("tarifas").doc(r.id).update({depCredito:r.cred, depDebito:r.deb}));
+      n++;
+    }
+    S.depEdit = null; toast(n ? "Depósitos guardados" : "No había cambios");
+  } catch (e) { writeErr(e, "guardar los depósitos"); }
+  finally { btn.disabled = false; btn.textContent = "Guardar depósitos"; drawDepBody(); }
+}
+function drawDrop() {
+  const tb = $("#do-body"); if (!tb) return;
+  if (!S.doEdit) S.doEdit = (S.cfg.dropoffs || []).map(d => ({a:d.a, b:d.b, costo:toNum(d.costo)}));
+  const locs = S.cfg.ubicaciones;
+  const opts = sel => `<option value="">Elige…</option>` + [...new Set([...(sel && !locs.includes(sel) ? [sel] : []), ...locs])].map(u => `<option ${u === sel ? "selected" : ""}>${esc(u)}</option>`).join("");
+  tb.innerHTML = S.doEdit.length ? S.doEdit.map((d, i) => `<tr>
+    <td><select class="inp sm" data-di="${i}" data-dk="a" aria-label="Ubicación A">${opts(d.a)}</select></td>
+    <td><select class="inp sm" data-di="${i}" data-dk="b" aria-label="Ubicación B">${opts(d.b)}</select></td>
+    <td class="r"><input class="inp sm num" style="text-align:right;max-width:140px" inputmode="decimal" data-di="${i}" data-dk="costo" value="${d.costo.toFixed(2)}" aria-label="Cargo"></td>
+    <td class="r"><button class="icon-btn" data-ddel="${i}" aria-label="Quitar ruta">${IC.trash}</button></td></tr>`).join("")
+    : `<tr><td colspan="4" class="muted small">Sin rutas específicas. Todas las entregas en otra ubicación usan el cargo general.</td></tr>`;
+  $$("[data-di]", tb).forEach(el => el.addEventListener("change", () => { const d = S.doEdit[+el.dataset.di]; d[el.dataset.dk] = el.dataset.dk === "costo" ? round2(toNum(el.value)) : el.value; }));
+  $$("[data-ddel]", tb).forEach(b => b.onclick = () => { S.doEdit.splice(+b.dataset.ddel, 1); drawDrop(); });
+  $("#do-add").onclick = () => { S.doEdit.push({a:"", b:"", costo:0}); drawDrop(); };
+  $("#do-save").onclick = () => {
+    const rows = S.doEdit.filter(d => d.a && d.b);
+    if (rows.some(d => flotaKey(d.a) === flotaKey(d.b))) { toast("Una ruta no puede tener la misma ubicación en ambos lados.", true); return; }
+    const seen = new Set();
+    for (const d of rows) { const k = [flotaKey(d.a), flotaKey(d.b)].sort().join("|"); if (seen.has(k)) { toast("La ruta " + d.a + " – " + d.b + " está repetida.", true); return; } seen.add(k); }
+    S.doEdit = null;
+    saveCfg({dropoffs:rows, dropoffDefault:round2(toNum($("#do-def").value))});
+  };
+}
+function tarDirty() { return JSON.stringify(S.tarEdit) !== JSON.stringify(tarRowsFromStore()); }
+function drawTarBody() {
+  const tb = $("#t-body"); if (!tb) return;
+  const flotas = [...new Set(["FLOTA REGULAR", "FLOTA PRESTIGE", "FLOTA ESPECIAL", ...S.tarEdit.map(r => r.flota).filter(Boolean)])];
+  tb.innerHTML = S.tarEdit.length ? S.tarEdit.map((r, i) => {
+    const n = r.id ? S.vehiculos.filter(v => v.tarifaId === r.id).length : 0;
+    return `<tr>
+    <td><input class="inp sm" data-i="${i}" data-k="tipo" value="${esc(r.tipo)}" aria-label="Tipo de auto"></td>
+    <td><input class="inp sm" data-i="${i}" data-k="flota" value="${esc(r.flota)}" list="flotas" aria-label="Tipo de flota"></td>
+    <td class="r"><input class="inp sm num" style="text-align:right" inputmode="decimal" data-i="${i}" data-k="publico" value="${r.publico.toFixed(2)}" aria-label="Precio público"></td>
+    <td class="r"><input class="inp sm num" style="text-align:right" inputmode="decimal" data-i="${i}" data-k="tvg" value="${r.tvg.toFixed(2)}" aria-label="Precio TVG"></td>
+    <td class="r num muted">${n}</td>
+    <td class="r"><button class="icon-btn" data-del="${i}" aria-label="Quitar fila">${IC.trash}</button></td></tr>`; }).join("")
+    + `<datalist id="flotas">${flotas.map(f => `<option value="${esc(f)}">`).join("")}</datalist>`
+    : `<tr><td colspan="6"><div class="empty" style="margin:8px 0"><b>Sin tarifas</b>Agrega filas o pega la tabla desde Excel.</div></td></tr>`;
+  $$("input[data-i]", tb).forEach(inp => inp.addEventListener("change", () => {
+    const r = S.tarEdit[+inp.dataset.i], k = inp.dataset.k;
+    r[k] = (k === "publico" || k === "tvg") ? round2(toNum(inp.value)) : inp.value.trim().toUpperCase();
+    if (k === "publico" || k === "tvg") inp.value = r[k].toFixed(2); else inp.value = r[k];
+    $("#t-dirty").textContent = tarDirty() ? "Hay cambios sin guardar." : "";
+  }));
+  $$("[data-del]", tb).forEach(b => b.onclick = () => { S.tarEdit.splice(+b.dataset.del, 1); drawTarBody(); });
+  const d = $("#t-dirty"); if (d) d.textContent = tarDirty() ? "Hay cambios sin guardar." : "";
+}
+function pasteTarifas() {
+  const m = openModal(`<div class="modal-head"><h2>Pegar tarifas desde Excel</h2><button class="icon-btn" data-close aria-label="Cerrar">${IC.x}</button></div>
+    <div class="modal-body"><p class="muted small" style="margin-top:0">Copia en Excel las columnas <b>Tipo de auto · Tipo de flota · Precio público · Precio TVG</b> y pégalas aquí. Los encabezados se ignoran. Las filas con el mismo tipo de auto actualizan la existente.</p>
+    <textarea class="inp" id="pt" style="min-height:220px;font-family:var(--f-mono);font-size:13px" placeholder="COMPACTO MANUAL	FLOTA REGULAR	$1,200.00	$300.00"></textarea>
+    <label class="check" style="margin-top:12px"><input type="checkbox" id="pt-rep"> Reemplazar toda la tabla (quitar los tipos que no estén en lo pegado)</label>
+    <div class="err" id="pt-e"></div></div>
+    <div class="modal-foot"><button class="btn" data-close>Cancelar</button><button class="btn dark" id="pt-ok">Aplicar a la tabla</button></div>`);
+  $("#pt-ok", m).onclick = () => {
+    const rows = [];
+    for (const line of $("#pt", m).value.split(/\r?\n/)) {
+      const cells = line.split(/\t|;|\s{3,}/).map(s => s.trim()).filter((s, i, a) => s !== "" || i < a.length - 1);
+      if (cells.length < 4) continue;
+      const [tipo, flota, pub, tvg] = cells;
+      if (!tipo || /tipo de auto|tarifas de renta/i.test(tipo)) continue;
+      if (!/\d/.test(pub) && !/\d/.test(tvg)) continue;
+      rows.push({tipo:tipo.toUpperCase(), flota:(flota || "").toUpperCase(), publico:round2(toNum(pub)), tvg:round2(toNum(tvg))});
+    }
+    if (!rows.length) { $("#pt-e", m).textContent = "No se reconocieron filas. Verifica que haya 4 columnas separadas por tabulador."; return; }
+    const base = $("#pt-rep", m).checked ? [] : S.tarEdit.slice();
+    for (const r of rows) {
+      const id = slug(r.tipo);
+      const ex = base.find(x => (x.id || slug(x.tipo)) === id) || (!$("#pt-rep", m).checked ? null : null);
+      const prev = S.tarEdit.find(x => (x.id || slug(x.tipo)) === id);
+      if (ex) Object.assign(ex, r); else base.push({id:prev?.id || "", ...r});
+    }
+    S.tarEdit = base; closeModal(m); drawTarBody(); toast(rows.length + " filas aplicadas. Revisa y pulsa Guardar.");
+  };
+}
+async function saveTarifas() {
+  if (!needDb()) return;
+  const rows = S.tarEdit.filter(r => r.tipo.trim());
+  const ids = new Set(), clean = [];
+  for (const r of rows) {
+    const id = r.id || slug(r.tipo);
+    if (ids.has(id)) { toast("El tipo de auto “" + r.tipo + "” está repetido.", true); return; }
+    ids.add(id); clean.push({...r, id});
+  }
+  const removed = S.tarifas.filter(t => !ids.has(t.id));
+  const linked = removed.filter(t => S.vehiculos.some(v => v.tarifaId === t.id));
+  if (removed.length && !(await confirmBox(`Se eliminarán ${removed.length} tarifa(s)${linked.length ? `; ${linked.length} tiene(n) vehículos asignados que quedarán sin precio` : ""}. ¿Continuar?`, "Guardar y eliminar", true))) return;
+  const btn = $("#t-save"); btn.disabled = true; btn.innerHTML = `<span class="spin"></span> Guardando…`;
+  const now = new Date().toISOString(), por = S.myName || "Administrador";
+  try {
+    let n = 0;
+    for (const [i, r] of clean.entries()) {
+      const cur = S.tarifas.find(t => t.id === r.id);
+      const same = cur && cur.tipo === r.tipo && cur.flota === r.flota && toNum(cur.publico) === r.publico && toNum(cur.tvg) === r.tvg && toNum(cur.orden) === i + 1;
+      if (same) continue;
+      await withRetry(() => S.db.collection("tarifas").doc(r.id).set({tipo:r.tipo, flota:r.flota, publico:r.publico, tvg:r.tvg, orden:i + 1, actualizadoEn:now, actualizadoPor:por, depCredito:cur?.depCredito ?? null, depDebito:cur?.depDebito ?? null}));
+      n++;
+    }
+    for (const t of removed) { await withRetry(() => S.db.collection("tarifas").doc(t.id).delete()); n++; }
+    await withRetry(() => S.db.collection("tarifas_hist").doc(todayISO()).set({fecha:todayISO(), guardadoEn:now, guardadoPor:por, filas:clean.map(r => ({tipo:r.tipo, flota:r.flota, publico:r.publico, tvg:r.tvg}))}));
+    S.tarEdit = clean.map(r => ({id:r.id, tipo:r.tipo, flota:r.flota, publico:r.publico, tvg:r.tvg}));
+    toast(n ? "Tarifas del día guardadas" : "No había cambios; se archivó la tabla del día");
+    loadTarHistList();
+  } catch (e) { writeErr(e, "guardar las tarifas"); }
+  finally { btn.disabled = false; btn.textContent = "Guardar tarifas del día"; drawTarBody(); }
+}
+async function loadTarHistList() {
+  const sel = $("#t-hist"); if (!sel || !S.db) return;
+  try {
+    const snap = await S.db.collection("tarifas_hist").orderBy("fecha", "desc").limit(60).get();
+    const docs = snap.docs.map(d => d.data());
+    sel.innerHTML = `<option value="">Elige una fecha…</option>` + docs.map((d, i) => `<option value="${i}">${esc(fmtDateLong(d.fecha))}</option>`).join("");
+    sel.onchange = () => {
+      const d = docs[+sel.value], box = $("#t-histbox"); if (!d) return;
+      box.innerHTML = `<div class="tscroll"><table class="t"><thead><tr><th>Tipo de auto</th><th>Tipo de flota</th><th class="r">Precio público</th><th class="r">Precio TVG</th></tr></thead><tbody>
+        ${(d.filas || []).map(r => `<tr><td>${esc(r.tipo)}</td><td><span class="flota ${flotaCls(r.flota)}">${esc(r.flota)}</span></td><td class="r num">${money(r.publico)}</td><td class="r num">${money(r.tvg)}</td></tr>`).join("")}
+        </tbody></table></div><div class="meta-line"><span>Guardado ${esc(fmtStamp(d.guardadoEn))}${d.guardadoPor ? " por " + esc(d.guardadoPor) : ""}</span></div>`;
+    };
+  } catch {}
+}
+
+/* ============ CONFIGURACIÓN ============ */
+const CFG_TABS = [["identidad", "Identidad y colores"], ["textos", "Textos de Inicio"], ["precios", "Precios y secciones"], ["ubicaciones", "Ubicaciones"], ["agentes", "Personal que atiende"], ["vehiculos", "Vehículos e imágenes"], ["comprobante", "Comprobante"], ["menu", "Nombres de apartados"], ["acceso", "Usuario y contraseña"]];
+function renderConfig(app) {
+  app.innerHTML = `
+    <div class="view-head"><div><h1>${esc(S.cfg.nav.configuracion)}</h1><p>Edita la estructura, los textos, las imágenes y el catálogo. Los cambios se ven al instante para todos.</p></div><button class="btn ghost" id="c-out">Cerrar sesión</button></div>
+    <div class="cfg-grid"><nav class="cfg-menu" id="cmenu">${CFG_TABS.map(([k, l]) => `<button data-t="${k}" class="${S.cfgTab === k ? "on" : ""}">${esc(l)}</button>`).join("")}</nav>
+    <div class="panel" id="cpanel" style="min-width:0"></div></div>`;
+  $$("#cmenu button").forEach(b => b.onclick = () => { S.cfgTab = b.dataset.t; renderConfig(app); });
+  $("#c-out").onclick = () => { lsSet("rsv_admin", null); S.admin = false; location.hash = "#inicio"; render(); };
+  const p = $("#cpanel"), c = S.cfg, t = S.cfgTab;
+  const fld = (k, label, full, type = "text") => `<label class="f ${full ? "full" : ""}">${esc(label)}<input class="inp" data-c="${k}" type="${type}" value="${esc(c[k])}"></label>`;
+  const chk = (k, label) => `<label class="check full"><input type="checkbox" data-c="${k}" ${c[k] ? "checked" : ""}> ${esc(label)}</label>`;
+  const foot = `<div class="foot-actions"><button class="btn" data-reset-tab>Restaurar valores originales</button><button class="btn dark" data-save>Guardar</button></div>`;
+  if (t === "identidad") {
+    p.innerHTML = `<div class="panel-head"><h2>Identidad y colores</h2></div><div class="panel-body"><div class="form-grid">
+      ${fld("negocio", "Nombre del negocio")}${fld("eslogan", "Texto bajo el nombre")}
+      <div class="f"><span style="font-size:13px;font-weight:600">Color principal (botón de búsqueda, barras y acentos)</span><div class="swatch"><input type="color" data-c="colorAcento" value="${esc(/^#[0-9a-f]{6}$/i.test(c.colorAcento) ? c.colorAcento : "#1E3A6E")}"><span class="muted small mono">${esc(c.colorAcento)}</span></div></div>
+      <div class="f"><span style="font-size:13px;font-weight:600">Color oscuro (botones Reservar, menú y encabezado del comprobante)</span><div class="swatch"><input type="color" data-c="colorOscuro" value="${esc(/^#[0-9a-f]{6}$/i.test(c.colorOscuro) ? c.colorOscuro : "#0F2347")}"><span class="muted small mono">${esc(c.colorOscuro)}</span></div></div>
+      <div class="f"><span style="font-size:13px;font-weight:600">Logotipo</span>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">${c.logo ? `<img src="${esc(c.logo)}" alt="" style="height:44px;max-width:160px;object-fit:contain;background:var(--surface-2);border-radius:8px;padding:4px">` : `<span class="muted small">Sin logotipo (se usa la inicial)</span>`}
+        <label class="btn sm">${c.logo ? "Cambiar" : "Subir imagen"}<input type="file" accept="image/*" id="logo-f" hidden></label>${c.logo ? `<button class="btn sm danger" id="logo-x">Quitar</button>` : ""}</div></div>
+    </div>${foot}</div>`;
+    $("#logo-f").onchange = async e => { const f = e.target.files[0]; if (!f) return; const d = await shrink(f, 360, 160, "image/png"); if (d) saveCfg({logo:d}); };
+    $("#logo-x") && ($("#logo-x").onclick = () => saveCfg({logo:""}));
+    bindCfg(p, ["negocio", "eslogan", "colorAcento", "colorOscuro"]);
+  } else if (t === "textos") {
+    p.innerHTML = `<div class="panel-head"><h2>Textos de Inicio</h2></div><div class="panel-body"><div class="form-grid">
+      ${fld("tituloInicio", "Título")}${fld("subtituloInicio", "Subtítulo")}
+      ${fld("lblRecoleccion", "Etiqueta fila 1")}${fld("lblDevolucion", "Etiqueta fila 2")}
+      ${fld("lblUbicacion", "Etiqueta de ubicación")}${fld("btnBuscar", "Texto del botón de búsqueda")}
+      ${fld("phRecoleccion", "Texto guía ubicación de recolección")}${fld("phDevolucion", "Texto guía ubicación de devolución")}
+      ${fld("lblFechaRec", "Etiqueta fecha de recolección")}${fld("lblHoraRec", "Etiqueta hora de recolección")}
+      ${fld("lblFechaDev", "Etiqueta fecha de devolución")}${fld("lblHoraDev", "Etiqueta hora de devolución")}
+      <label class="f">Hora sugerida<select class="inp" data-c="horaDefecto">${hourOptions(c.horaDefecto)}</select></label>
+      ${fld("notaMoneda", "Nota sobre la moneda", true)}
+      <p class="full muted small" style="margin:0">Las coberturas e inclusiones de cada flota se editan en ${esc(c.nav.tarifas)}.</p>
+    </div>${foot}</div>`;
+    bindCfg(p, ["tituloInicio", "subtituloInicio", "lblRecoleccion", "lblDevolucion", "lblUbicacion", "btnBuscar", "phRecoleccion", "phDevolucion", "lblFechaRec", "lblHoraRec", "lblFechaDev", "lblHoraDev", "horaDefecto", "notaMoneda"]);
+  } else if (t === "precios") {
+    p.innerHTML = `<div class="panel-head"><h2>Precios y secciones</h2></div><div class="panel-body"><div class="form-grid">
+      ${fld("lblPrecio1", "Nombre de la columna 1 (usa el precio público)")}${fld("lblPrecio2", "Nombre de la columna 2 (usa el precio TVG)")}
+      ${chk("mostrarPrecio1", "Mostrar columna 1")}${chk("mostrarPrecio2", "Mostrar columna 2")}
+      ${chk("mostrarAhorro", "Mostrar descuento y “Ahorras” en la columna 2")}${chk("mostrarFiltros", "Mostrar filtros sobre la lista de vehículos")}
+      ${chk("mostrarBeneficios", "Mostrar coberturas e inclusiones en cada vehículo")}
+    </div>${foot}</div>`;
+    bindCfg(p, ["lblPrecio1", "lblPrecio2", "mostrarPrecio1", "mostrarPrecio2", "mostrarAhorro", "mostrarFiltros", "mostrarBeneficios"]);
+  } else if (t === "ubicaciones") {
+    p.innerHTML = `<div class="panel-head"><h2>Ubicaciones</h2></div><div class="panel-body">
+      <label class="f">Una ubicación por línea, en el orden en que aparecerán<textarea class="inp" data-c="ubicaciones" data-lines style="min-height:240px">${esc(c.ubicaciones.join("\n"))}</textarea></label>${foot}</div>`;
+    bindCfg(p, ["ubicaciones"]);
+  } else if (t === "agentes") {
+    p.innerHTML = `<div class="panel-head"><h2>Personal que atiende</h2></div><div class="panel-body">
+      <label class="f">Un nombre por línea. Aparecen en la lista “Atendió” al reservar<textarea class="inp" data-c="agentes" data-lines style="min-height:280px">${esc(c.agentes.join("\n"))}</textarea></label>${foot}</div>`;
+    bindCfg(p, ["agentes"]);
+  } else if (t === "comprobante") {
+    p.innerHTML = `<div class="panel-head"><h2>Comprobante (imagen y PDF)</h2></div><div class="panel-body"><div class="form-grid">
+      ${fld("voucherTitulo", "Título del comprobante", true)}
+      <label class="f full">Términos y condiciones<textarea class="inp" data-c="voucherTerminos">${esc(c.voucherTerminos)}</textarea></label>
+      ${fld("voucherContacto", "Datos de contacto (teléfono, correo, dirección)", true)}
+    </div>${foot}</div>`;
+    bindCfg(p, ["voucherTitulo", "voucherTerminos", "voucherContacto"]);
+  } else if (t === "menu") {
+    p.innerHTML = `<div class="panel-head"><h2>Nombres de apartados</h2></div><div class="panel-body"><div class="form-grid">
+      ${VIEWS.map(k => `<label class="f">${esc(DEF.nav[k])}<input class="inp" data-nav="${k}" value="${esc(c.nav[k])}"></label>`).join("")}
+    </div>${foot}</div>`;
+    $("[data-save]", p).onclick = () => { const nav = {}; $$("[data-nav]", p).forEach(i => nav[i.dataset.nav] = i.value.trim() || DEF.nav[i.dataset.nav]); saveCfg({nav}); };
+    $("[data-reset-tab]", p).onclick = () => saveCfg({nav:{...DEF.nav}});
+  } else if (t === "acceso") {
+    p.innerHTML = `<div class="panel-head"><h2>Usuario y contraseña de administrador</h2></div><div class="panel-body">
+      <p class="muted small" style="margin-top:0">Protege los apartados de ${esc(c.nav.tarifas)} y ${esc(c.nav.configuracion)}. Al cambiarla, todos los demás administradores deberán volver a entrar.</p>
+      <form id="af" class="form-grid">
+        <label class="f">Contraseña actual<input class="inp" type="password" id="a0" autocomplete="current-password"></label><span></span>
+        <label class="f">Nuevo usuario<input class="inp" id="a1" value="${esc(S.acceso?.usuario || DEF_USER)}" autocomplete="username"></label>
+        <label class="f">Nueva contraseña (mín. 6)<input class="inp" type="password" id="a2" autocomplete="new-password"></label>
+        <label class="f">Repite la contraseña<input class="inp" type="password" id="a3" autocomplete="new-password"></label>
+        <div class="err full" id="ae"></div>
+        <div class="full" style="display:flex;justify-content:flex-end"><button class="btn dark" type="submit">Actualizar acceso</button></div>
+      </form></div>`;
+    $("#af").addEventListener("submit", async e => {
+      e.preventDefault();
+      const exp = await expectedHash(), u = $("#a1").value.trim(), p2 = $("#a2").value;
+      const ok0 = (await sha(SALT + ":" + exp.usuario + ":" + $("#a0").value)) === exp.hash;
+      const msg = !ok0 ? "La contraseña actual no es correcta." : !u ? "Escribe un usuario." : p2.length < 6 ? "La contraseña debe tener al menos 6 caracteres." : p2 !== $("#a3").value ? "Las contraseñas no coinciden." : "";
+      $("#ae").textContent = msg; if (msg || !needDb()) return;
+      const h = await sha(SALT + ":" + u + ":" + p2);
+      try { await withRetry(() => S.db.doc("config/acceso").set({usuario:u, hash:h, actualizadoEn:new Date().toISOString()})); lsSet("rsv_admin", h); S.acceso = {usuario:u, hash:h}; toast("Acceso actualizado"); renderConfig(app); }
+      catch (ex) { writeErr(ex, "cambiar el acceso"); }
+    });
+  } else if (t === "vehiculos") renderVehCfg(p);
+}
+function bindCfg(p, keys) {
+  $("[data-save]", p).onclick = () => {
+    const patch = {};
+    for (const k of keys) {
+      const el = $(`[data-c="${k}"]`, p); if (!el) continue;
+      if (el.type === "checkbox") patch[k] = el.checked;
+      else if (el.hasAttribute("data-lines")) patch[k] = el.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      else patch[k] = el.value.trim();
+    }
+    if (patch.ubicaciones && !patch.ubicaciones.length) { toast("Agrega al menos una ubicación.", true); return; }
+    if (patch.agentes && !patch.agentes.length) { toast("Agrega al menos una persona.", true); return; }
+    saveCfg(patch);
+  };
+  $("[data-reset-tab]", p).onclick = async () => {
+    if (!(await confirmBox("Se restaurarán los valores originales de esta sección.", "Restaurar"))) return;
+    const patch = {}; for (const k of keys) patch[k] = structuredClone(DEF[k]); saveCfg(patch);
+  };
+}
+async function saveCfg(patch) {
+  if (!needDb()) return;
+  const ref = S.db.doc("config/sitio");
+  try {
+    const cur = await withRetry(() => ref.get());
+    const body = {...patch, actualizadoEn:new Date().toISOString(), actualizadoPor:S.myName || ""};
+    if (cur.exists) await withRetry(() => ref.update(body)); else await withRetry(() => ref.set(body));
+    S.cfgRaw = {...S.cfgRaw, ...body}; S.cfg = mergeCfg(S.cfgRaw); render(); toast("Configuración guardada");
+  } catch (e) { writeErr(e, "guardar la configuración"); }
+}
+async function shrink(file, maxW, maxH, type = "image/jpeg") {
+  if (!/^image\//.test(file.type)) { toast("El archivo debe ser una imagen.", true); return null; }
+  try {
+    const url = URL.createObjectURL(file);
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const s = Math.min(1, maxW / img.width, maxH / img.height);
+    const cv = document.createElement("canvas"); cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s);
+    const cx = cv.getContext("2d"); if (type === "image/jpeg") { cx.fillStyle = "#F0EEE7"; cx.fillRect(0, 0, cv.width, cv.height); }
+    cx.drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+    let d = cv.toDataURL(type, 0.85);
+    if (type === "image/png" && d.length > 180000) d = cv.toDataURL("image/webp", 0.85);
+    return d;
+  } catch { toast("No se pudo leer la imagen.", true); return null; }
+}
+function renderVehCfg(p) {
+  const vs = S.vehiculos.slice().sort((a, b) => (toNum(a.orden) - toNum(b.orden)) || String(a.nombre).localeCompare(b.nombre));
+  const tOpts = sel => `<option value="">Sin tarifa</option>` + S.tarifas.slice().sort((a, b) => toNum(a.orden) - toNum(b.orden)).map(t => `<option value="${esc(t.id)}" ${t.id === sel ? "selected" : ""}>${esc(t.tipo)}</option>`).join("");
+  p.innerHTML = `<div class="panel-head"><h2>Vehículos e imágenes</h2><button class="btn sm dark" id="v-add">${IC.plus} Agregar vehículo</button></div>
+    <div class="panel-body"><p class="muted small" style="margin-top:0">Cada vehículo toma su precio de la tarifa asignada. Las imágenes se reducen automáticamente; usa PNG con fondo transparente para mejor resultado.</p>
+    <div class="veh-list">${vs.length ? vs.map(v => `
+      <div class="veh-row" data-v="${esc(v.id)}">
+        <div><div class="thumb"><img src="${esc(vehImg(v))}" alt=""></div>
+          <div class="img-actions"><label class="btn sm">${v.imagen ? "Cambiar" : "Subir"} imagen<input type="file" accept="image/*" data-img hidden></label>${v.imagen ? `<button class="btn sm danger" data-noimg>Quitar</button>` : ""}</div></div>
+        <div class="veh-fields">
+          <label class="f w2">Nombre<input class="inp sm" data-k="nombre" value="${esc(v.nombre)}"></label>
+          <label class="f w2">Tarifa (tipo de auto)<select class="inp sm" data-k="tarifaId">${tOpts(v.tarifaId)}</select></label>
+          <label class="f">Código<input class="inp sm" data-k="codigo" value="${esc(v.codigo || "")}"></label>
+          <label class="f">Pasajeros<input class="inp sm" data-k="pasajeros" inputmode="numeric" value="${esc(v.pasajeros ?? "")}"></label>
+          <label class="f">Maletas<input class="inp sm" data-k="maletas" inputmode="numeric" value="${esc(v.maletas ?? "")}"></label>
+          <label class="f">Transmisión<select class="inp sm" data-k="transmision">${["Manual", "Automática"].map(o => `<option ${o === v.transmision ? "selected" : ""}>${o}</option>`).join("")}</select></label>
+          <label class="f">Orden<input class="inp sm" data-k="orden" inputmode="numeric" value="${esc(v.orden ?? "")}"></label>
+          <label class="f">Color (silueta)<input class="inp sm" type="color" data-k="color" value="${esc(/^#[0-9a-f]{6}$/i.test(v.color || "") ? v.color : "#2F6FD1")}" style="padding:2px"></label>
+          <label class="check" style="align-self:end"><input type="checkbox" data-k="ac" ${v.ac !== false ? "checked" : ""}> A/C</label>
+          <label class="check" style="align-self:end"><input type="checkbox" data-k="activo" ${v.activo !== false ? "checked" : ""}> Visible</label>
+          <div class="full" style="grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end"><button class="btn sm danger" data-delv>${IC.trash} Eliminar</button><button class="btn sm dark" data-savev>Guardar</button></div>
+        </div>
+      </div>`).join("") : `<div class="empty"><b>Sin vehículos</b>Pulsa “Agregar vehículo” para crear el primero.</div>`}</div></div>`;
+  $("#v-add").onclick = async () => {
+    if (!needDb()) return;
+    const id = "v-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    try { await withRetry(() => S.db.collection("vehiculos").doc(id).set({nombre:"Nuevo vehículo o similar", tarifaId:S.tarifas[0]?.id || "", codigo:"", pasajeros:5, maletas:2, transmision:"Manual", ac:true, activo:false, orden:(vs.length + 1), color:"#2F6FD1", imagen:""})); toast("Vehículo agregado (oculto hasta que lo marques Visible)"); }
+    catch (e) { writeErr(e, "agregar el vehículo"); }
+  };
+  $$(".veh-row", p).forEach(row => {
+    const id = row.dataset.v, ref = () => S.db.collection("vehiculos").doc(id);
+    $("[data-savev]", row).onclick = async () => {
+      if (!needDb()) return;
+      const g = k => $(`[data-k="${k}"]`, row);
+      const patch = {nombre:g("nombre").value.trim() || "Vehículo", tarifaId:g("tarifaId").value, codigo:g("codigo").value.trim(), pasajeros:toNum(g("pasajeros").value), maletas:toNum(g("maletas").value), transmision:g("transmision").value, orden:toNum(g("orden").value), color:g("color").value, ac:g("ac").checked, activo:g("activo").checked};
+      const t = S.tarifas.find(x => x.id === patch.tarifaId); patch.tipo = t?.tipo || "";
+      try { await withRetry(() => ref().update(patch)); toast("Vehículo guardado"); } catch (e) { writeErr(e, "guardar el vehículo"); }
+    };
+    $("[data-delv]", row).onclick = async () => {
+      if (!needDb()) return;
+      if (!(await confirmBox("Se eliminará este vehículo del catálogo. Las reservaciones ya hechas conservan sus datos.", "Eliminar", true))) return;
+      try { await withRetry(() => ref().delete()); toast("Vehículo eliminado"); } catch (e) { writeErr(e, "eliminar el vehículo"); }
+    };
+    $("[data-img]", row).onchange = async e => {
+      const f = e.target.files[0]; if (!f || !needDb()) return;
+      const d = await shrink(f, 560, 350, f.type === "image/png" ? "image/png" : "image/jpeg"); if (!d) return;
+      try { await withRetry(() => ref().update({imagen:d})); toast("Imagen actualizada"); } catch (ex) { writeErr(ex, "subir la imagen"); }
+    };
+    $("[data-noimg]", row) && ($("[data-noimg]", row).onclick = async () => { try { await withRetry(() => ref().update({imagen:""})); toast("Imagen quitada; se muestra la silueta"); } catch (e) { writeErr(e, "quitar la imagen"); } });
+  });
+}
+
+/* ============ Google Sheets (para Netlify) ============ */
+// Pega aquí la URL de tu Apps Script (termina en /exec). Si la dejas vacía, la página la pide una vez en cada navegador.
+const SHEETS_URL = "";
+const lsL = {get:k => { try { return localStorage.getItem(k); } catch { return null; } }, set:(k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch {} }};
+const sheetsUrl = () => (SHEETS_URL || lsL.get("rsv_sheets_url") || "").trim();
+function makeSheetsDB(url) {
+  const cache = {}, listeners = new Set(), meta = {fromCache:false, hasPendingWrites:false};
+  let rev = null, loaded = false, inflight = null, failedOnce = false;
+  const mkDoc = (id, d) => ({id, exists:d !== undefined, data:() => d, metadata:meta});
+  const cmp = (a, b, f, dir) => { const x = a.data()[f], y = b.data()[f]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; const c = x < y ? -1 : x > y ? 1 : 0; return dir === "desc" ? -c : c; };
+  const rows = q => { let arr = Object.entries(cache[q.col] || {}).map(([id, d]) => mkDoc(id, d)); if (q.order) arr.sort((a, b) => cmp(a, b, q.order, q.dir)); else arr.sort((a, b) => a.id < b.id ? -1 : 1); if (q.lim) arr = arr.slice(0, q.lim); return {docs:arr, size:arr.length, empty:!arr.length, metadata:meta, docChanges:() => []}; };
+  const emit = l => { if (!loaded) return; try { l.kind === "doc" ? l.next(mkDoc(l.id, cache[l.col]?.[l.id])) : l.next(rows(l)); } catch (e) { console.error(e); } };
+  const sep = url.includes("?") ? "&" : "?";
+  function pull(force) {
+    if (inflight) return inflight;
+    inflight = (async () => {
+      try {
+        const r = await fetch(url + sep + "action=all" + (!force && rev != null ? "&rev=" + rev : ""), {cache:"no-store"});
+        const j = await r.json(); if (!j.ok) throw new Error(j.error || "error");
+        if (!j.same) {
+          for (const k of Object.keys(cache)) delete cache[k];
+          for (const [c, docs] of Object.entries(j.data || {})) { cache[c] = {}; for (const [id, v] of Object.entries(docs)) cache[c][id] = v.data; }
+          rev = j.rev; loaded = true; listeners.forEach(emit);
+        } else loaded = true;
+      } catch (e) {
+        if (!loaded && !failedOnce) { failedOnce = true; listeners.forEach(l => l.err && l.err({code:"unavailable", message:String(e)})); }
+      } finally { inflight = null; }
+    })();
+    return inflight;
+  }
+  setInterval(() => { if (!document.hidden) pull(false); }, 10000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) pull(false); });
+  async function write(body) {
+    let j;
+    try {
+      const r = await fetch(url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(body)});
+      j = await r.json();
+    } catch (e) { throw {code:"unavailable", message:String(e)}; }
+    if (!j.ok) throw {code:j.error === "not_found" ? "invalid_argument" : "unavailable", message:j.error};
+    if (body.action === "delete") { if (cache[body.col]) delete cache[body.col][body.id]; }
+    else (cache[body.col] ||= {})[body.id] = j.data;
+    if (j.rev != null) rev = j.rev;
+    listeners.forEach(l => l.col === body.col && emit(l));
+  }
+  function docRef(col, id) {
+    return {
+      id, path:col + "/" + id,
+      async get() {
+        let j;
+        try { const r = await fetch(url + sep + "action=get&col=" + encodeURIComponent(col) + "&id=" + encodeURIComponent(id), {cache:"no-store"}); j = await r.json(); }
+        catch (e) { throw {code:"unavailable", message:String(e)}; }
+        if (!j.ok) throw {code:"unavailable", message:j.error};
+        return mkDoc(id, j.doc ? j.doc.data : undefined);
+      },
+      set:data => write({action:"set", col, id, data}),
+      update:data => write({action:"update", col, id, data}),
+      delete:() => write({action:"delete", col, id}),
+      onSnapshot(next, err) { const l = {kind:"doc", col, id, next, err}; listeners.add(l); loaded ? emit(l) : pull(true); return () => listeners.delete(l); }
+    };
+  }
+  function query(col, order, dir, lim) {
+    return {
+      orderBy:(f, d) => query(col, f, d || "asc", lim), limit:n => query(col, order, dir, n),
+      async get() { await pull(true); return rows({col, order, dir, lim}); },
+      onSnapshot(next, err) { const l = {kind:"col", col, order, dir, lim, next, err}; listeners.add(l); loaded ? emit(l) : pull(true); return () => listeners.delete(l); }
+    };
+  }
+  return {
+    doc(path) { const [col, id] = path.split("/"); return docRef(col, id); },
+    collection(col) { return Object.assign(query(col), {path:col, doc:id => docRef(col, id || ("d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)))}); }
+  };
+}
+
+/* ============ conexión a datos ============ */
+let rerenderT = 0;
+function softRender(part) {
+  clearTimeout(rerenderT);
+  rerenderT = setTimeout(() => {
+    const v = curView();
+    if ($("#modal-root").lastElementChild && part !== "res") { applyTheme(); renderNav(); return; }
+    if (v === "inicio") { if (part === "cfg") { render(); } else if (part !== "res" && S.search) renderResults(); return; }
+    if (v === "consultas" && part === "res") { renderConsultasTable(); return; }
+    if (v === "tarifas" && (part === "tar" || part === "veh")) { if (!tarDirty()) S.tarEdit = tarRowsFromStore(); drawTarBody(); if (!depDirty()) S.depEdit = null; drawDepBody(); return; }
+    if (v === "configuracion" && part === "veh" && S.cfgTab === "vehiculos") { const ae = document.activeElement; if (ae && ae.closest && ae.closest(".veh-row") && ae.matches("input,select")) return; renderVehCfg($("#cpanel")); return; }
+    if (part === "res" && v !== "consultas") return;
+    if ((v === "inicio") && (part === "res")) return;
+    const ae = document.activeElement;
+    if (ae && ae.matches && ae.matches("input,textarea,select") && v === "configuracion") { applyTheme(); renderNav(); return; }
+    render();
+  }, 120);
+}
+async function connect() {
+  let db = null;
+  try { db = await window.claude?.use?.("db"); } catch {}
+  try { S.user = await window.claude?.use?.("user"); } catch {}
+  try { S.dl = await window.claude?.use?.("downloads"); } catch {}
+  if (S.user) { try { const me = await S.user.me(); S.myName = me?.name || ""; } catch {} try { const w = await S.user.can("data.write"); if (w === false) S.canWrite = false; } catch {} }
+  if (!db && !window.claude && sheetsUrl()) { db = makeSheetsDB(sheetsUrl()); S.backend = "sheets"; }
+  if (!db) { S.dbState = "none"; S.loaded = {tar:true, veh:true, res:true, cfg:true}; render(); return; }
+  S.db = db; S.dbState = "connecting";
+  const timer = setTimeout(() => { if (S.dbState === "connecting") { S.dbState = "slow"; renderBanners(); } }, 10000);
+  const ok = snap => { if (!snap.metadata.fromCache && S.dbState !== "ok") { S.dbState = "ok"; clearTimeout(timer); renderBanners(); } };
+  const fail = which => e => { S.loaded[which] = true; if (S.dbState !== "ok") { clearTimeout(timer); S.dbState = "slow"; renderBanners(); } softRender(which); };
+  db.doc("config/sitio").onSnapshot(s => { ok(s); S.cfgRaw = s.exists ? {...s.data()} : {}; S.cfg = mergeCfg(S.cfgRaw); S.loaded.cfg = true; softRender("cfg"); }, fail("cfg"));
+  db.doc("config/acceso").onSnapshot(async s => { S.acceso = s.exists ? {...s.data()} : null; const was = S.admin; await checkSession(); if (was !== S.admin) render(); }, () => {});
+  db.collection("tarifas").onSnapshot(s => { ok(s); S.tarifas = s.docs.map(d => ({id:d.id, ...d.data()})); S.loaded.tar = true; softRender("tar"); }, fail("tar"));
+  db.collection("vehiculos").onSnapshot(s => { ok(s); S.vehiculos = s.docs.map(d => ({id:d.id, ...d.data()})); S.loaded.veh = true; softRender("veh"); }, fail("veh"));
+  db.collection("reservas").orderBy("creadoEn", "desc").limit(1000).onSnapshot(s => { ok(s); S.reservas = s.docs.map(d => ({...d.data(), folio:d.data().folio || d.id})); S.loaded.res = true; softRender("res"); }, fail("res"));
+}
+(async () => { await checkSession(); render(); connect(); })();
+</script>
+
+</body>
+</html>
