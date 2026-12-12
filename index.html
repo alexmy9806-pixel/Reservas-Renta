@@ -618,10 +618,15 @@ function renderBanners() {
   if (gf) gf.addEventListener("submit", e => { e.preventDefault(); const u = $("#gs-url").value.trim(); if (!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(u)) { toast("La URL debe ser la de tu Apps Script y empezar con https://script.google.com/", true); return; } lsL.set("rsv_sheets_url", u); location.reload(); });
 }
 const PERMS = [
-  ["consultasVer", "Consultar reservaciones"], ["reservasCrear", "Crear reservaciones"], ["reservasEditar", "Editar reservaciones"],
-  ["tarifasVer", "Ver tarifas"], ["tarifasEditar", "Editar tarifas"], ["configVer", "Ver configuración"], ["configEditar", "Editar configuración"]
+  ["tarifasVer", "Ver tarifas"], ["tarifasEditar", "Editar tarifas"],
+  ["configVer", "Ver configuración"], ["configEditar", "Editar configuración"]
 ];
-function hasPermission(k) { return !!S.admin || !!S.currentUser?.permisos?.[k]; }
+// Las reservaciones son de acceso libre para cualquier usuario; los permisos
+// configurables se reservan únicamente para Tarifas y Configuración.
+function hasPermission(k) {
+  if (["consultasVer", "reservasCrear", "reservasEditar"].includes(k)) return true;
+  return !!S.admin || !!S.currentUser?.permisos?.[k];
+}
 function canEditCurrentView() {
   const v = curView();
   return v === "tarifas" ? hasPermission("tarifasEditar") : v === "configuracion" ? hasPermission("configEditar") : true;
@@ -634,7 +639,6 @@ function render() {
   applyTheme(); renderNav(); renderBanners();
   const v = curView(), app = $("#app");
   if ((v === "tarifas" && !hasPermission("tarifasVer")) || (v === "configuracion" && !hasPermission("configVer"))) return renderLogin(app, v);
-  if (v === "consultas" && !hasPermission("consultasVer")) return renderDenied(app, "Tu usuario no tiene permiso para consultar reservaciones.");
   if (v === "inicio") renderInicio(app);
   else if (v === "consultas") renderConsultas(app);
   else if (v === "tarifas") renderTarifas(app);
@@ -994,8 +998,6 @@ function openReservaForm(r) {
     const msg = !$("#r-cov", m).value ? "Elige la cobertura." : !(dep >= 0) ? "Revisa el monto del depósito." : !nom ? "Escribe el nombre del cliente." : !at ? "Indica quién atendió." : (mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) ? "El correo no es válido." : !$("#r-u1", m).value ? "Elige la ubicación de recolección." : d < 1 ? "La devolución debe ser posterior a la recolección." : !(rate > 0) ? "La tarifa por día debe ser mayor a cero." : "";
     err.textContent = msg; if (msg) return;
     if (!needDb()) return;
-    if (isNew && !hasPermission("reservasCrear")) { toast("Tu usuario no tiene permiso para crear reservaciones.", true); return; }
-    if (!isNew && !hasPermission("reservasEditar")) { toast("Tu usuario no tiene permiso para editar reservaciones.", true); return; }
     const kind = $("#r-k", m).value;
     const data = {
       estatus:isNew ? "Confirmada" : $("#r-st", m).value,
@@ -1182,7 +1184,7 @@ function renderConsultas(app) {
   const q = S.cq;
   app.innerHTML = `
     <div class="view-head"><div><h1>${esc(S.cfg.nav.consultas)}</h1><p>Historial de reservaciones. Busca, edita y descarga el comprobante.</p></div>
-      ${hasPermission("reservasCrear") ? `<a class="btn yellow" href="#inicio">${IC.plus} Nueva reservación</a>` : ""}</div>
+      <a class="btn yellow" href="#inicio">${IC.plus} Nueva reservación</a></div>
     <div class="stats" id="cstats"></div>
     <div class="panel">
       <div class="panel-head"><div class="toolbar" style="flex:1">
@@ -1228,7 +1230,7 @@ function renderConsultasTable() {
       <td class="small">${esc(r.atendio)}</td>
       <td><div class="actions">
         <button class="icon-btn" data-a="ver" data-f="${esc(r.folio)}" title="Ver" aria-label="Ver ${esc(r.folio)}">${IC.eye}</button>
-        ${hasPermission("reservasEditar") ? `<button class="icon-btn" data-a="edit" data-f="${esc(r.folio)}" title="Editar" aria-label="Editar ${esc(r.folio)}">${IC.edit}</button>` : ""}
+        <button class="icon-btn" data-a="edit" data-f="${esc(r.folio)}" title="Editar" aria-label="Editar ${esc(r.folio)}">${IC.edit}</button>
         <button class="icon-btn" data-a="png" data-f="${esc(r.folio)}" title="Imagen" aria-label="Imagen ${esc(r.folio)}">${IC.img}</button>
         <button class="icon-btn" data-a="pdf" data-f="${esc(r.folio)}" title="PDF" aria-label="PDF ${esc(r.folio)}">${IC.pdf}</button>
       </div></td></tr>`).join("")}
@@ -1236,7 +1238,7 @@ function renderConsultasTable() {
   $$("[data-a]", box).forEach(b => b.onclick = () => {
     const r = S.reservas.find(x => x.folio === b.dataset.f); if (!r) return;
     const a = b.dataset.a;
-    if (a === "ver") openVoucher(r); else if (a === "edit") { if (!hasPermission("reservasEditar")) { toast("Tu usuario no tiene permiso para editar reservaciones.", true); return; } openReservaForm(r); } else exportVoucher(r, a, b);
+    if (a === "ver") openVoucher(r); else if (a === "edit") openReservaForm(r); else exportVoucher(r, a, b);
   });
 }
 
