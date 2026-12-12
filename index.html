@@ -485,7 +485,7 @@ const S = {
   cfgRaw:{}, cfg:structuredClone(DEF), acceso:null,
   tarifas:[], vehiculos:[], reservas:[], loaded:{tar:false, veh:false, res:false, cfg:false},
   search:null, over:{}, filt:{flota:"", pax:0, orden:"precio"},
-  admin:false, canWrite:true, cfgTab:"identidad", tarEdit:null, cq:{q:"", st:"", desde:"", hasta:""}, vehDraft:{}
+  admin:false, currentUser:null, users:[], canWrite:true, cfgTab:"identidad", tarEdit:null, cq:{q:"", st:"", desde:"", hasta:""}, vehDraft:{}
 };
 function mergeCfg(raw) {
   const c = structuredClone(DEF);
@@ -553,7 +553,16 @@ function openModal(html, cls = "") {
   setTimeout(() => { const f = bg.querySelector("input:not([type=hidden]),select,textarea,button.btn"); f && f.focus(); }, 30);
   return bg;
 }
-function closeModal(bg) { (bg || $("#modal-root").lastElementChild)?.remove(); }
+function resetReservaFlow() {
+  S.search = null; S.over = {}; S.filt = {flota:"", pax:0, orden:"precio"};
+}
+function closeModal(bg) {
+  const target = bg || $("#modal-root").lastElementChild;
+  if (!target) return;
+  const wasReserva = target.dataset.reservaForm === "1";
+  target.remove();
+  if (wasReserva) { resetReservaFlow(); if (curView() === "inicio") renderInicio($("#app")); }
+}
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("#modal-root").lastElementChild) closeModal(); });
 function confirmBox(msg, okLabel = "Confirmar", danger = false) {
   return new Promise(res => {
@@ -573,7 +582,13 @@ async function withRetry(fn) {
   try { return await fn(); }
   catch (e) { if (e?.code === "unavailable") { await new Promise(r => setTimeout(r, 600 + Math.random() * 900)); return await fn(); } throw e; }
 }
-function needDb() { if (!S.db) { toast("Sin conexión a la base de datos compartida. Abre la página con tu cuenta.", true); return false; } if (!S.canWrite) { toast("Tu acceso solo permite consultar.", true); return false; } return true; }
+function needDb() {
+  if (!S.db) { toast("Sin conexión a la base de datos compartida. Abre la página con tu cuenta.", true); return false; }
+  if (!S.canWrite) { toast("Tu acceso solo permite consultar.", true); return false; }
+  if (curView() === "tarifas" && !hasPermission("tarifasEditar")) { toast("Tu usuario puede consultar, pero no editar tarifas.", true); return false; }
+  if (curView() === "configuracion" && !hasPermission("configEditar")) { toast("Tu usuario puede consultar, pero no editar configuración.", true); return false; }
+  return true;
+}
 
 /* ============ marca y navegación ============ */
 function applyTheme() {
@@ -589,7 +604,7 @@ const LOCKED = new Set(["tarifas", "configuracion"]);
 function curView() { const h = (location.hash || "").replace("#", ""); return VIEWS.includes(h) ? h : "inicio"; }
 function renderNav() {
   const v = curView();
-  $("#nav").innerHTML = VIEWS.map(k => `<a href="#${k}" class="${k === v ? "on" : ""}">${LOCKED.has(k) && !S.admin ? IC.lock : ""}${esc(S.cfg.nav[k] || DEF.nav[k])}</a>`).join("");
+  $("#nav").innerHTML = VIEWS.map(k => `<a href="#${k}" class="${k === v ? "on" : ""}">${((k === "tarifas" && !hasPermission("tarifasVer")) || (k === "configuracion" && !hasPermission("configVer"))) ? IC.lock : ""}${esc(S.cfg.nav[k] || DEF.nav[k])}</a>`).join("");
 }
 function renderBanners() {
   const out = [];
@@ -602,16 +617,42 @@ function renderBanners() {
   const gf = $("#gs-form");
   if (gf) gf.addEventListener("submit", e => { e.preventDefault(); const u = $("#gs-url").value.trim(); if (!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(u)) { toast("La URL debe ser la de tu Apps Script y empezar con https://script.google.com/", true); return; } lsL.set("rsv_sheets_url", u); location.reload(); });
 }
+const PERMS = [
+  ["consultasVer", "Consultar reservaciones"], ["reservasCrear", "Crear reservaciones"], ["reservasEditar", "Editar reservaciones"],
+  ["tarifasVer", "Ver tarifas"], ["tarifasEditar", "Editar tarifas"], ["configVer", "Ver configuración"], ["configEditar", "Editar configuración"]
+];
+function hasPermission(k) { return !!S.admin || !!S.currentUser?.permisos?.[k]; }
+function canEditCurrentView() {
+  const v = curView();
+  return v === "tarifas" ? hasPermission("tarifasEditar") : v === "configuracion" ? hasPermission("configEditar") : true;
+}
+function renderDenied(app, message) {
+  app.innerHTML = `<div class="lock panel"><div class="panel-body"><div style="text-align:center"><div class="ico">${IC.lock}</div><h1 style="font-size:22px">Acceso restringido</h1><p class="muted small">${esc(message)}</p><button class="btn dark" id="go-home">Ir a Inicio</button></div></div></div>`;
+  $("#go-home").onclick = () => { resetReservaFlow(); location.hash = "#inicio"; };
+}
 function render() {
   applyTheme(); renderNav(); renderBanners();
   const v = curView(), app = $("#app");
-  if (LOCKED.has(v) && !S.admin) return renderLogin(app, v);
+  if ((v === "tarifas" && !hasPermission("tarifasVer")) || (v === "configuracion" && !hasPermission("configVer"))) return renderLogin(app, v);
+  if (v === "consultas" && !hasPermission("consultasVer")) return renderDenied(app, "Tu usuario no tiene permiso para consultar reservaciones.");
   if (v === "inicio") renderInicio(app);
   else if (v === "consultas") renderConsultas(app);
   else if (v === "tarifas") renderTarifas(app);
   else renderConfig(app);
 }
-window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
+document.addEventListener("click", e => {
+  const a = e.target.closest('a[href="#inicio"]');
+  if (a) {
+    resetReservaFlow();
+    const modal = $("#modal-root").lastElementChild;
+    if (modal) closeModal(modal);
+    if (curView() === "inicio") { e.preventDefault(); renderInicio($("#app")); window.scrollTo(0, 0); }
+  }
+});
+window.addEventListener("hashchange", () => {
+  if (curView() === "inicio") resetReservaFlow();
+  render(); window.scrollTo(0, 0);
+});
 
 /* ============ acceso admin ============ */
 async function expectedHash() {
@@ -620,8 +661,18 @@ async function expectedHash() {
   return {usuario:DEF_USER, hash:await sha(SALT + ":" + DEF_USER + ":" + DEF_PASS)};
 }
 async function checkSession() {
-  const tok = lsGet("rsv_admin"); if (!tok) { S.admin = false; return; }
-  const e = await expectedHash(); S.admin = tok === e.hash;
+  const tok = lsGet("rsv_admin");
+  if (tok) { const e = await expectedHash(); S.admin = tok === e.hash; if (S.admin) { S.currentUser = null; return; } }
+  const userTok = lsGet("rsv_user");
+  if (userTok && S.db) {
+    const [u, h] = userTok.split("|");
+    try {
+      const d = await S.db.collection("usuarios").doc(slug(u)).get();
+      const a = d.exists ? d.data() : null;
+      if (a && a.usuario === u && a.hash === h && a.activo !== false) { S.admin = false; S.currentUser = {...a, id:d.id}; return; }
+    } catch {}
+  }
+  S.admin = false; S.currentUser = null;
 }
 function renderLogin(app, v) {
   app.innerHTML = `<div class="lock panel"><div class="panel-body">
@@ -636,8 +687,15 @@ function renderLogin(app, v) {
     e.preventDefault();
     const u = $("#lu").value.trim(), p = $("#lp").value, exp = await expectedHash();
     const h = await sha(SALT + ":" + u + ":" + p);
-    if (u === exp.usuario && h === exp.hash) { lsSet("rsv_admin", h); S.admin = true; render(); toast("Sesión iniciada"); }
-    else $("#le").textContent = "Usuario o contraseña incorrectos.";
+    if (u === exp.usuario && h === exp.hash) {
+      lsSet("rsv_admin", h); lsSet("rsv_user", null); S.admin = true; S.currentUser = null; render(); toast("Sesión iniciada"); return;
+    }
+    try {
+      const snap = await S.db.collection("usuarios").get();
+      const account = snap.docs.map(d => ({id:d.id, ...d.data()})).find(x => x.usuario === u && x.hash === h && x.activo !== false);
+      if (account) { lsSet("rsv_admin", null); lsSet("rsv_user", u + "|" + h); S.admin = false; S.currentUser = account; render(); toast("Sesión iniciada"); return; }
+    } catch {}
+    $("#le").textContent = "Usuario o contraseña incorrectos.";
   });
 }
 
@@ -880,6 +938,7 @@ function openReservaForm(r) {
     </div>
     <div class="modal-foot"><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn dark" id="r-ok">${isNew ? "Confirmar reservación" : "Guardar cambios"}</button></div>
     </form>`);
+  m.dataset.reservaForm = "1";
   const st = {rateTouched:false, depTouched:!isNew, vehiculo:{...r.vehiculo}};
   const curTar = () => S.tarifas.find(x => x.id === (S.vehiculos.find(v => v.id === st.vehiculo.id)?.tarifaId));
   const rCov = r.cobertura && typeof r.cobertura === "object" ? r.cobertura : null;
@@ -935,6 +994,8 @@ function openReservaForm(r) {
     const msg = !$("#r-cov", m).value ? "Elige la cobertura." : !(dep >= 0) ? "Revisa el monto del depósito." : !nom ? "Escribe el nombre del cliente." : !at ? "Indica quién atendió." : (mail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) ? "El correo no es válido." : !$("#r-u1", m).value ? "Elige la ubicación de recolección." : d < 1 ? "La devolución debe ser posterior a la recolección." : !(rate > 0) ? "La tarifa por día debe ser mayor a cero." : "";
     err.textContent = msg; if (msg) return;
     if (!needDb()) return;
+    if (isNew && !hasPermission("reservasCrear")) { toast("Tu usuario no tiene permiso para crear reservaciones.", true); return; }
+    if (!isNew && !hasPermission("reservasEditar")) { toast("Tu usuario no tiene permiso para editar reservaciones.", true); return; }
     const kind = $("#r-k", m).value;
     const data = {
       estatus:isNew ? "Confirmada" : $("#r-st", m).value,
@@ -1121,7 +1182,7 @@ function renderConsultas(app) {
   const q = S.cq;
   app.innerHTML = `
     <div class="view-head"><div><h1>${esc(S.cfg.nav.consultas)}</h1><p>Historial de reservaciones. Busca, edita y descarga el comprobante.</p></div>
-      <a class="btn yellow" href="#inicio">${IC.plus} Nueva reservación</a></div>
+      ${hasPermission("reservasCrear") ? `<a class="btn yellow" href="#inicio">${IC.plus} Nueva reservación</a>` : ""}</div>
     <div class="stats" id="cstats"></div>
     <div class="panel">
       <div class="panel-head"><div class="toolbar" style="flex:1">
@@ -1167,7 +1228,7 @@ function renderConsultasTable() {
       <td class="small">${esc(r.atendio)}</td>
       <td><div class="actions">
         <button class="icon-btn" data-a="ver" data-f="${esc(r.folio)}" title="Ver" aria-label="Ver ${esc(r.folio)}">${IC.eye}</button>
-        <button class="icon-btn" data-a="edit" data-f="${esc(r.folio)}" title="Editar" aria-label="Editar ${esc(r.folio)}">${IC.edit}</button>
+        ${hasPermission("reservasEditar") ? `<button class="icon-btn" data-a="edit" data-f="${esc(r.folio)}" title="Editar" aria-label="Editar ${esc(r.folio)}">${IC.edit}</button>` : ""}
         <button class="icon-btn" data-a="png" data-f="${esc(r.folio)}" title="Imagen" aria-label="Imagen ${esc(r.folio)}">${IC.img}</button>
         <button class="icon-btn" data-a="pdf" data-f="${esc(r.folio)}" title="PDF" aria-label="PDF ${esc(r.folio)}">${IC.pdf}</button>
       </div></td></tr>`).join("")}
@@ -1175,7 +1236,7 @@ function renderConsultasTable() {
   $$("[data-a]", box).forEach(b => b.onclick = () => {
     const r = S.reservas.find(x => x.folio === b.dataset.f); if (!r) return;
     const a = b.dataset.a;
-    if (a === "ver") openVoucher(r); else if (a === "edit") openReservaForm(r); else exportVoucher(r, a, b);
+    if (a === "ver") openVoucher(r); else if (a === "edit") { if (!hasPermission("reservasEditar")) { toast("Tu usuario no tiene permiso para editar reservaciones.", true); return; } openReservaForm(r); } else exportVoucher(r, a, b);
   });
 }
 
@@ -1459,14 +1520,18 @@ async function loadTarHistList() {
 }
 
 /* ============ CONFIGURACIÓN ============ */
-const CFG_TABS = [["identidad", "Identidad y colores"], ["textos", "Textos de Inicio"], ["precios", "Precios y secciones"], ["ubicaciones", "Ubicaciones"], ["agentes", "Personal que atiende"], ["vehiculos", "Vehículos e imágenes"], ["comprobante", "Comprobante"], ["menu", "Nombres de apartados"], ["acceso", "Usuario y contraseña"]];
+const CFG_TABS = [["identidad", "Identidad y colores"], ["textos", "Textos de Inicio"], ["precios", "Precios y secciones"], ["ubicaciones", "Ubicaciones"], ["agentes", "Personal que atiende"], ["vehiculos", "Vehículos e imágenes"], ["comprobante", "Comprobante"], ["menu", "Nombres de apartados"], ["acceso", "Usuario y contraseña"], ["usuarios", "Usuarios y permisos"]];
 function renderConfig(app) {
   app.innerHTML = `
     <div class="view-head"><div><h1>${esc(S.cfg.nav.configuracion)}</h1><p>Edita la estructura, los textos, las imágenes y el catálogo. Los cambios se ven al instante para todos.</p></div><button class="btn ghost" id="c-out">Cerrar sesión</button></div>
-    <div class="cfg-grid"><nav class="cfg-menu" id="cmenu">${CFG_TABS.map(([k, l]) => `<button data-t="${k}" class="${S.cfgTab === k ? "on" : ""}">${esc(l)}</button>`).join("")}</nav>
+    <div class="cfg-grid"><nav class="cfg-menu" id="cmenu">${CFG_TABS.filter(([k]) => S.admin || !["acceso", "usuarios"].includes(k)).map(([k, l]) => `<button data-t="${k}" class="${S.cfgTab === k ? "on" : ""}">${esc(l)}</button>`).join("")}</nav>
     <div class="panel" id="cpanel" style="min-width:0"></div></div>`;
-  $$("#cmenu button").forEach(b => b.onclick = () => { S.cfgTab = b.dataset.t; renderConfig(app); });
-  $("#c-out").onclick = () => { lsSet("rsv_admin", null); S.admin = false; location.hash = "#inicio"; render(); };
+  $$("#cmenu button").forEach(b => b.onclick = () => {
+    if (b.dataset.t === "usuarios" && !S.admin) { toast("Solo el administrador principal puede administrar usuarios.", true); return; }
+    if (b.dataset.t !== "usuarios" && !hasPermission("configEditar")) { toast("Tu usuario solo puede consultar la configuración.", true); return; }
+    S.cfgTab = b.dataset.t; renderConfig(app);
+  });
+  $("#c-out").onclick = () => { lsSet("rsv_admin", null); lsSet("rsv_user", null); S.admin = false; S.currentUser = null; resetReservaFlow(); location.hash = "#inicio"; render(); };
   const p = $("#cpanel"), c = S.cfg, t = S.cfgTab;
   const fld = (k, label, full, type = "text") => `<label class="f ${full ? "full" : ""}">${esc(label)}<input class="inp" data-c="${k}" type="${type}" value="${esc(c[k])}"></label>`;
   const chk = (k, label) => `<label class="check full"><input type="checkbox" data-c="${k}" ${c[k] ? "checked" : ""}> ${esc(label)}</label>`;
@@ -1546,6 +1611,66 @@ function renderConfig(app) {
       try { await withRetry(() => S.db.doc("config/acceso").set({usuario:u, hash:h, actualizadoEn:new Date().toISOString()})); lsSet("rsv_admin", h); S.acceso = {usuario:u, hash:h}; toast("Acceso actualizado"); renderConfig(app); }
       catch (ex) { writeErr(ex, "cambiar el acceso"); }
     });
+  } else if (t === "usuarios") {
+    if (!S.admin) { p.innerHTML = `<div class="panel-body"><p class="muted">Solo el administrador principal puede dar de alta usuarios y modificar sus permisos.</p></div>`; return; }
+    p.innerHTML = `<div class="panel-head"><h2>Alta de usuarios y permisos</h2></div><div class="panel-body">
+      <p class="muted small" style="margin-top:0">Crea cuentas independientes y asigna permisos de consulta, creación y edición. El administrador principal conserva todos los permisos.</p>
+      <form id="user-form" class="form-grid">
+        <label class="f">Usuario<input class="inp" id="nu-user" autocomplete="off" required></label>
+        <label class="f">Contraseña (mín. 6 caracteres)<input class="inp" id="nu-pass" type="password" required minlength="6"></label>
+        <div class="full"><b>Permisos</b><div class="form-grid" style="margin-top:10px">${PERMS.map(([k,l]) => `<label class="check"><input type="checkbox" data-perm="${k}"> ${esc(l)}</label>`).join("")}</div></div>
+        <div class="err full" id="nu-err"></div><div class="full" style="display:flex;justify-content:flex-end"><button class="btn dark" type="submit">Crear usuario</button></div>
+      </form><div class="divider" style="height:1px;background:var(--line);margin:20px 0"></div><div id="users-list"></div></div>`;
+    const drawUsers = async () => {
+      const box = $("#users-list", p); if (!box) return;
+      try {
+        const snap = await S.db.collection("usuarios").get();
+        const users = snap.docs.map(d => ({id:d.id, ...d.data()})).sort((a,b) => a.usuario.localeCompare(b.usuario));
+        S.users = users;
+        box.innerHTML = users.length ? `<div class="tscroll"><table class="t"><thead><tr><th>Usuario</th><th>Permisos</th><th>Estado</th><th></th></tr></thead><tbody>${users.map(u => `<tr><td><b>${esc(u.usuario)}</b></td><td class="small">${PERMS.filter(([k]) => u.permisos?.[k]).map(([,l]) => esc(l)).join(", ") || "Sin permisos"}</td><td>${u.activo === false ? "Inactivo" : "Activo"}</td><td><button class="btn sm" data-edit-user="${esc(u.id)}">Editar permisos</button> <button class="btn sm ${u.activo === false ? "" : "danger"}" data-toggle-user="${esc(u.id)}">${u.activo === false ? "Activar" : "Desactivar"}</button></td></tr>`).join("")}</tbody></table></div>` : `<div class="empty"><b>Aún no hay usuarios</b>Agrega el primer usuario con el formulario.</div>`;
+        $$('[data-edit-user]', box).forEach(b => b.onclick = () => {
+          const u = users.find(x => x.id === b.dataset.editUser); if (!u) return;
+          $("#nu-user", p).value = u.usuario; $("#nu-user", p).disabled = true;
+          $("#nu-pass", p).value = ""; $("#nu-pass", p).required = false;
+          PERMS.forEach(([k]) => { $(`[data-perm="${k}"]`, p).checked = !!u.permisos?.[k]; });
+          $("#user-form", p).dataset.editid = u.id;
+          $("#user-form button[type=submit]", p).textContent = "Guardar permisos";
+          $("#nu-err", p).textContent = "Editando permisos de " + u.usuario;
+          $("#user-form", p).scrollIntoView({behavior:"smooth", block:"center"});
+        });
+        $$('[data-toggle-user]', box).forEach(b => b.onclick = async () => {
+          const u = users.find(x => x.id === b.dataset.toggleUser); if (!u || !needDb()) return;
+          try { await withRetry(() => S.db.collection("usuarios").doc(u.id).update({activo:u.activo === false, actualizadoEn:new Date().toISOString()})); toast("Estado del usuario actualizado"); drawUsers(); }
+          catch (ex) { writeErr(ex, "actualizar usuario"); }
+        });
+      } catch { box.innerHTML = `<p class="err">No se pudo cargar la lista de usuarios.</p>`; }
+    };
+    $("#user-form", p).onsubmit = async e => {
+      e.preventDefault(); const u = $("#nu-user", p).value.trim(), pw = $("#nu-pass", p).value;
+      const err = $("#nu-err", p), editId = e.target.dataset.editid || "";
+      const perms = Object.fromEntries(PERMS.map(([k]) => [k, !!$(`[data-perm="${k}"]`, p).checked]));
+      if (!/^[a-zA-Z0-9._-]+$/.test(u) || (!editId && pw.length < 6) || (editId && pw && pw.length < 6)) { err.textContent = "Usa un usuario sin espacios (letras, números, punto, guion o guion bajo) y una contraseña de al menos 6 caracteres."; return; }
+      if (!needDb()) return;
+      const id = editId || slug(u);
+      try {
+        const ref = S.db.collection("usuarios").doc(id), old = await withRetry(() => ref.get());
+        if (editId) {
+          if (!old.exists) { err.textContent = "El usuario ya no existe."; return; }
+          const patch = {permisos:perms, actualizadoEn:new Date().toISOString()};
+          if (pw) patch.hash = await sha(SALT + ":" + u + ":" + pw);
+          await withRetry(() => ref.update(patch));
+          toast("Permisos actualizados");
+        } else {
+          if (old.exists) { err.textContent = "Ese usuario ya existe."; return; }
+          const hash = await sha(SALT + ":" + u + ":" + pw);
+          await withRetry(() => ref.set({usuario:u, hash, permisos:perms, activo:true, creadoEn:new Date().toISOString()}));
+          toast("Usuario creado");
+        }
+        e.target.reset(); e.target.dataset.editid = ""; $("#nu-user", p).disabled = false; $("#nu-pass", p).required = true;
+        $("#user-form button[type=submit]", p).textContent = "Crear usuario"; err.textContent = ""; drawUsers();
+      } catch (ex) { writeErr(ex, editId ? "actualizar permisos" : "crear usuario"); }
+    };
+    drawUsers();
   } else if (t === "vehiculos") renderVehCfg(p);
 }
 function bindCfg(p, keys) {
@@ -1742,6 +1867,7 @@ async function connect() {
   if (!db && !window.claude && sheetsUrl()) { db = makeSheetsDB(sheetsUrl()); S.backend = "sheets"; }
   if (!db) { S.dbState = "none"; S.loaded = {tar:true, veh:true, res:true, cfg:true}; render(); return; }
   S.db = db; S.dbState = "connecting";
+  await checkSession();
   const timer = setTimeout(() => { if (S.dbState === "connecting") { S.dbState = "slow"; renderBanners(); } }, 10000);
   const ok = snap => { if (!snap.metadata.fromCache && S.dbState !== "ok") { S.dbState = "ok"; clearTimeout(timer); renderBanners(); } };
   const fail = which => e => { S.loaded[which] = true; if (S.dbState !== "ok") { clearTimeout(timer); S.dbState = "slow"; renderBanners(); } softRender(which); };
